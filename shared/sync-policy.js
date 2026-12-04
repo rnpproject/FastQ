@@ -20,6 +20,7 @@ const outletStateDefaults = {
   syncCursor: 0,
   syncInitialized: false,
   catalogInitialized: false,
+  cashHistoryInitialized: false,
   syncConflict: null,
 };
 const outletStateFields = Object.keys(outletStateDefaults);

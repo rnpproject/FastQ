@@ -84,6 +84,7 @@ const createEmptyState = () => ({
   deviceId: createUuid(),
   syncInitialized: false,
   catalogInitialized: false,
+  cashHistoryInitialized: false,
   stockSnapshotVersion: 0,
 });
 const getLocalDateKey = () => new Date().toLocaleDateString('en-CA');
@@ -585,6 +586,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
           activeShiftId: state.activeShift?.id || null,
           bootstrap: !state.catalogInitialized,
           bootstrapOffset: state.settings.bootstrapOffset || 0,
+          cashHistoryBootstrap: !state.cashHistoryInitialized,
           events: batch,
         },
         currentSyncController.signal,
@@ -634,6 +636,9 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       }
       for (const product of result.bootstrapProducts || [])
         mergeSyncEvent({ event_type: 'product.upsert', payload: product });
+      for (const movement of result.bootstrapCashMovements || [])
+        mergeSyncEvent({ event_type: 'cash.upsert', payload: movement });
+      if (result.cashHistoryBootstrapped === true) state.cashHistoryInitialized = true;
       for (const conflict of result.stockConflicts || []) {
         const sale = state.sales.find((item) => item.id === conflict.saleId);
         if (sale) sale.stockConflict = true;

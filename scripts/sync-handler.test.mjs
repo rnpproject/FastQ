@@ -126,6 +126,77 @@ test('sync response returns the outlet stock snapshot after committing', async (
   assert.ok(calls.includes('COMMIT'));
 });
 
+test('cash history bootstrap loads saved movements without a catalog bootstrap', async () => {
+  const outletId = '00000000-0000-4000-8000-000000000001';
+  const movement = {
+    id: '00000000-0000-4000-8000-000000000002',
+    shift_id: '00000000-0000-4000-8000-000000000003',
+    direction: 'out',
+    amount: '25000',
+    reason: 'Belanja operasional',
+    category: 'Operasional',
+    at: '2026-12-04T10:00:00.000Z',
+    approval_status: 'approved',
+    requested_by: '00000000-0000-4000-8000-000000000004',
+    approved_by: 'Admin',
+    approved_at: '2026-12-04T10:01:00.000Z',
+    cashier: 'Kasir Uji',
+  };
+  const client = {
+    async query(sql) {
+      if (sql.includes('minimum_cursor')) return { rows: [{ minimum_cursor: 0 }], rowCount: 1 };
+      if (sql.includes('last_cursor')) return { rows: [{ last_cursor: 0 }], rowCount: 1 };
+      if (sql.includes('FROM cash_movements movement')) return { rows: [movement], rowCount: 1 };
+      if (sql.includes('SELECT COALESCE(MAX(server_cursor)'))
+        return { rows: [{ cursor: '0' }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    },
+    release() {},
+  };
+  const handler = createSyncHandler({
+    pool: {
+      connect: async () => client,
+      query: async () => ({ rows: [], rowCount: 0 }),
+    },
+    activeSession: async () => ({ outlet_id: outletId, role: 'Admin' }),
+    json: (_res, status, body) => ({ status, body }),
+    readJson: async () => ({
+      deviceId: '00000000-0000-4000-8000-000000000005',
+      cursor: 0,
+      bootstrap: false,
+      cashHistoryBootstrap: true,
+      activeShiftId: null,
+      events: [],
+    }),
+    requireSameOrigin() {},
+    isUuid: (value) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value),
+    createHash() {},
+  });
+
+  const response = await handler({ method: 'POST' }, {}, new URL('http://localhost/api/sync'));
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.catalogBootstrapped, false);
+  assert.equal(response.body.cashHistoryBootstrapped, true);
+  assert.deepEqual(response.body.bootstrapCashMovements, [
+    {
+      id: movement.id,
+      outletId,
+      shiftId: movement.shift_id,
+      type: 'out',
+      amount: 25000,
+      reason: movement.reason,
+      category: movement.category,
+      at: movement.at,
+      approvalStatus: 'approved',
+      requestedById: movement.requested_by,
+      approvedBy: 'Admin',
+      approvedAt: movement.approved_at,
+      cashier: 'Kasir Uji',
+    },
+  ]);
+});
+
 test('incremental sync returns authoritative balances for products in remote stock events', async () => {
   const outletId = '00000000-0000-4000-8000-000000000001';
   const productId = '00000000-0000-4000-8000-000000000002';

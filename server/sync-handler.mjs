@@ -149,6 +149,7 @@ export function createSyncHandler({
           body.bootstrapOffset < 0 ||
           body.bootstrapOffset > 1_000_000)) ||
       (body.bootstrap != null && typeof body.bootstrap !== 'boolean') ||
+      (body.cashHistoryBootstrap != null && typeof body.cashHistoryBootstrap !== 'boolean') ||
       (body.activeShiftId != null && !isUuid(body.activeShiftId))
     )
       return json(res, 400, {
@@ -167,8 +168,10 @@ export function createSyncHandler({
     let outlets;
     let bootstrapProducts = [];
     let bootstrapAttendance = [];
+    let bootstrapCashMovements = [];
     let cursor;
     let needsBootstrap = false;
+    let needsCashBootstrap = false;
     let bootstrapTruncated = false;
     try {
       await client.query('BEGIN');
@@ -183,6 +186,7 @@ export function createSyncHandler({
         [scope, body.deviceId],
       );
       needsBootstrap = body.bootstrap === true || (!knownDevice.rowCount && body.cursor === 0);
+      needsCashBootstrap = needsBootstrap || body.cashHistoryBootstrap === true;
       if (body.cursor < minimumCursor && !needsBootstrap)
         throw Object.assign(
           new Error(
@@ -559,6 +563,36 @@ export function createSyncHandler({
         checkInLocation: row.check_in_location,
         checkOutLocation: row.check_out_location,
       }));
+      if (needsCashBootstrap) {
+        const cashRows = await client.query(
+          `SELECT movement.id,movement.shift_id,movement.direction,
+                  movement.amount_rupiah::text AS amount,movement.reason,movement.category,
+                  movement.occurred_at AS at,movement.approval_status,movement.requested_by,
+                  movement.approved_by,movement.approved_at,requester.name AS cashier
+           FROM cash_movements movement
+           JOIN shifts shift ON shift.id=movement.shift_id
+           LEFT JOIN users requester ON requester.id=movement.requested_by
+           WHERE shift.outlet_id=$1
+           ORDER BY movement.occurred_at DESC,movement.id DESC
+           LIMIT 5000`,
+          [scope],
+        );
+        bootstrapCashMovements = cashRows.rows.map((row) => ({
+          id: row.id,
+          outletId: scope,
+          shiftId: row.shift_id,
+          type: row.direction,
+          amount: Number(row.amount),
+          reason: row.reason,
+          category: row.category,
+          at: row.at,
+          approvalStatus: row.approval_status,
+          requestedById: row.requested_by,
+          approvedBy: row.approved_by,
+          approvedAt: row.approved_at,
+          cashier: row.cashier || '',
+        }));
+      }
       let balances;
       if (needsBootstrap) {
         balances = await client.query(
@@ -795,6 +829,8 @@ export function createSyncHandler({
       catalogBootstrapped: needsBootstrap,
       bootstrapTruncated,
       attendance: bootstrapAttendance,
+      bootstrapCashMovements,
+      cashHistoryBootstrapped: needsCashBootstrap,
       activeShift,
       knownShift,
       cursor,

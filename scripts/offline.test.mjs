@@ -858,6 +858,70 @@ test('refreshing recent sales updates report data without changing older-page cu
   );
   assert.deepEqual(runtime.state.settings.salesCursor, olderCursor);
 });
+test('initial sync restores cash movement history from the server bootstrap', async () => {
+  const savedState = {
+    activeOutlet: 'outlet-a',
+    catalogInitialized: true,
+    syncInitialized: true,
+    settings: {
+      serverSession: {
+        user: { id: 'admin-a', role: 'Admin', outletId: 'outlet-a' },
+      },
+    },
+  };
+  const serverMovement = {
+    id: 'cash-a',
+    outletId: 'outlet-a',
+    shiftId: 'shift-a',
+    type: 'out',
+    amount: 25000,
+    reason: 'Belanja operasional',
+    category: 'Operasional',
+    at: '2026-12-04T10:00:00.000Z',
+    approvalStatus: 'approved',
+    requestedById: 'cashier-a',
+    approvedBy: 'Admin',
+    approvedAt: '2026-12-04T10:01:00.000Z',
+    cashier: 'Kasir Uji',
+  };
+  let syncRequest;
+  const { runtime } = await createClearRuntime(savedState, {
+    online: true,
+    fetchImpl: async (path, options) => {
+      if (path === '/api/health/live') return { ok: true, json: async () => ({}) };
+      if (path === '/api/sync') {
+        syncRequest = JSON.parse(options.body);
+        return {
+          ok: true,
+          json: async () => ({
+            accepted: [],
+            rejected: [],
+            events: [],
+            bootstrapCashMovements: [serverMovement],
+            cashHistoryBootstrapped: true,
+            stockBalances: [],
+            transfers: [],
+            outlets: [],
+            cursor: 0,
+            catalogBootstrapped: false,
+            bootstrapTruncated: false,
+            activeShift: null,
+            knownShift: null,
+            hasMore: false,
+          }),
+        };
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    },
+  });
+
+  await runtime.synchronize();
+
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.state.cashMovements)), [serverMovement]);
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.getStateSnapshot().cash)), [serverMovement]);
+  assert.equal(syncRequest.cashHistoryBootstrap, true);
+  assert.equal(runtime.state.cashHistoryInitialized, true);
+});
 test('failed sales history loads do not advance report pagination', async () => {
   const savedState = {
     settings: {
