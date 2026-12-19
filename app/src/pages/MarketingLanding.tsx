@@ -11,21 +11,21 @@ const features = [
     title: 'Transaksi praktis',
     description:
       'Pilih produk, atur keranjang, dan selesaikan pembayaran dengan alur kasir yang ringkas.',
-    detail: 'Tunai · QRIS · Piutang',
+    detail: 'Tunai, QRIS, Piutang',
   },
   {
     number: '02',
     icon: 'ph-package',
     title: 'Operasional teratur',
     description: 'Pantau stok, shift, kas, dan aktivitas pengguna dari satu aplikasi.',
-    detail: 'Stok · Shift · Kas',
+    detail: 'Stok, Shift, Kas',
   },
   {
     number: '03',
     icon: 'ph-chart-line-up',
     title: 'Laporan penjualan',
     description: 'Lihat ringkasan penjualan dan performa outlet dengan data yang mudah dibaca.',
-    detail: 'Ringkasan · Produk · Ekspor',
+    detail: 'Ringkasan, Produk, Ekspor',
   },
 ];
 
@@ -40,16 +40,10 @@ export default function MarketingLanding() {
 
   return (
     <main className="marketing-page" id="beranda">
-      <div className="landing-ambient" aria-hidden="true">
-        <span />
-        <span />
-      </div>
-
       <header className="marketing-header">
         <nav className="marketing-nav" aria-label="Navigasi utama">
           <a className="marketing-brand" href="#beranda" aria-label="FastQ, beranda">
-            <img src={`${baseUrl}fastq-mark.png`} alt="" />
-            <span>FastQ</span>
+            <img src={`${baseUrl}fastq-icon-192.png`} alt="" />
           </a>
           <div className="marketing-nav-links">
             <a href="#beranda">Beranda</a>
@@ -66,26 +60,25 @@ export default function MarketingLanding() {
       <div className="marketing-content">
         <section className="marketing-hero" aria-labelledby="landing-title">
           <div className="marketing-copy">
-            <span className="marketing-eyebrow">Aplikasi kasir &amp; operasional toko</span>
+            <span className="marketing-eyebrow">FastQ untuk toko dan kedai</span>
             <h1 id="landing-title">
-              Urus toko lebih cepat.
+              Kasir praktis.
               <br />
-              <span>Fokus pada transaksi.</span>
+              <span>Toko tertata.</span>
             </h1>
             <p>
-              Kelola penjualan, stok, shift, dan laporan toko lewat satu aplikasi kasir yang siap
-              dipakai di berbagai perangkat.
+              Catat transaksi, cek stok, dan pantau penjualan tiap cabang dari ponsel atau laptop.
             </p>
             <div className="marketing-actions">
               <a className="primary-action" href="/pos">
-                Buka aplikasi kasir <i className="ph-bold ph-arrow-right" aria-hidden="true" />
+                Buka kasir <i className="ph-bold ph-arrow-right" aria-hidden="true" />
               </a>
               <a className="secondary-action" href="/dashboard">
                 Dashboard pemilik
               </a>
               <a className="download-action" href={androidDownloadUrl}>
-                <i className="ph-fill ph-android-logo" aria-hidden="true" />
-                Download aplikasi Android
+                <i className="ph ph-android-logo" aria-hidden="true" />
+                Unduh untuk Android
                 <i className="ph-bold ph-download-simple" aria-hidden="true" />
               </a>
             </div>
@@ -94,8 +87,7 @@ export default function MarketingLanding() {
                 <i className="ph-bold ph-check" aria-hidden="true" />
               </span>
               <span>
-                <strong>Offline-first</strong> — dirancang untuk membantu transaksi tetap berjalan,
-                bahkan saat koneksi internet terbatas.
+                Setelah masuk, kasir tetap bisa mencatat transaksi saat internet terputus.
               </span>
             </div>
           </div>
@@ -104,6 +96,8 @@ export default function MarketingLanding() {
             <div className="preview-frame">
               <img
                 src={previewImage}
+                width={1672}
+                height={941}
                 alt="Tampilan FastQ pada laptop dan ponsel"
                 fetchPriority="high"
               />
@@ -126,7 +120,6 @@ export default function MarketingLanding() {
               </div>
               <div className="feature-detail">
                 <span>{feature.detail}</span>
-                <i className="ph-bold ph-arrow-up-right" aria-hidden="true" />
               </div>
             </article>
           ))}
@@ -155,16 +148,16 @@ export default function MarketingLanding() {
           <div className="about-orb" aria-hidden="true" />
           <div className="about-copy">
             <span>Tentang FastQ</span>
-            <h2>Fokus pada kecepatan, kejelasan data, dan ketenangan operasional.</h2>
+            <h2>Dari buka shift sampai tutup kas.</h2>
             <p>
-              Untuk pemilik usaha ritel, kedai, dan toko harian yang membutuhkan sistem kasir
-              sederhana untuk menjalankan kegiatan sehari-hari.
+              Kasir mencatat pembayaran dan pergerakan kas. Pemilik bisa meninjau hasil penjualan
+              setiap outlet dari dashboard.
             </p>
           </div>
           <div className="about-actions">
             <a href={androidDownloadUrl}>
-              <i className="ph-fill ph-android-logo" aria-hidden="true" />
-              Download Android (APK)
+              <i className="ph ph-android-logo" aria-hidden="true" />
+              Unduh Android (APK)
               <i className="ph-bold ph-download-simple" aria-hidden="true" />
             </a>
             <a href="/pos">

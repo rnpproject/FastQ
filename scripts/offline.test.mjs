@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import {
+  restoreActiveShift,
+  switchOutletLocalState,
   collectPendingStockProductIds,
   isServerReachable,
   mergeShiftEvent,
@@ -45,6 +47,8 @@ const executableRuntimeSource = runtimeSource
 function loadPosRuntime(context) {
   if (!context.structuredClone) context.structuredClone = structuredClone;
   if (!context.URLSearchParams) context.URLSearchParams = URLSearchParams;
+  context.restoreActiveShift ||= restoreActiveShift;
+  context.switchOutletLocalState ||= switchOutletLocalState;
   context.roleEventTypes ||= roleEventTypes;
   context.calculateCartTotals ||= calculateCartTotals;
   context.expectedCashForShift ||= expectedCashForShift;
@@ -803,7 +807,7 @@ test('top product orbit label distinguishes top-five units from all period items
   assert.match(posPageSource, /h-\[380px\]/);
   assert.match(posPageSource, /h-\[230px\]/);
   assert.match(posPageSource, /productOrbitTopMeta/);
-  assert.match(posPageSource, /#\$\{index \+ 1\} \| \$\{share\}%/);
+  assert.match(posPageSource, /share\.textContent = productShare\(product\)/);
   assert.match(
     posPageSource,
     /function syncTopProductDetails\(index\)[\s\S]*?syncTopProductListSelection\(index\)/,
@@ -1977,8 +1981,44 @@ test('service worker activates updates only after an explicit user request', asy
   assert.equal(skipWaitingCount, 1);
 });
 
-test('service worker tolerates optional build-asset cache misses', () => {
-  assert.match(source, /Promise\.allSettled\(BUILD_ASSETS\.map/);
+test('service worker skips duplicate assets and tolerates optional cache misses', async () => {
+  const handlers = {};
+  const attempts = [];
+  const cache = {
+    async addAll() {},
+    async add(path) {
+      attempts.push(path);
+      if (path === './missing.js') throw new Error('optional asset unavailable');
+    },
+    async match(path) {
+      if (path === './index.html')
+        return { text: async () => '<script src="/bundle.js"></script>' };
+      return path === '/bundle.js' && attempts.includes('./bundle.js');
+    },
+  };
+  runInNewContext(
+    source.replace(
+      'const BUILD_ASSETS = [];',
+      "const BUILD_ASSETS = ['./pos.html','./bundle.js','./missing.js'];",
+    ),
+    {
+      self: {
+        addEventListener(name, handler) {
+          handlers[name] = handler;
+        },
+      },
+      caches: { open: async () => cache },
+      Request: class {},
+    },
+  );
+  let installation;
+  handlers.install({
+    waitUntil(promise) {
+      installation = promise;
+    },
+  });
+  await installation;
+  assert.deepEqual(attempts, ['./bundle.js', './missing.js']);
   assert.match(source, /await cache\.addAll\(CORE_ASSETS/);
   assert.doesNotMatch(source, /clients\.claim/);
 });
@@ -2046,4 +2086,42 @@ test('cold offline module requests are fulfilled from the current service-worker
     },
   });
   assert.equal(await response, 'cached module');
+});
+
+test('outlet switch reuses authorized choices and ignores late sales from the previous outlet', async () => {
+  const saved = pendingClearState();
+  const outlets = [
+    { id: 'outlet-a', name: 'A' },
+    { id: 'outlet-b', name: 'B' },
+  ];
+  let releaseSales;
+  const delayed = new Promise((resolve) => {
+    releaseSales = resolve;
+  });
+  let salesRequests = 0;
+  const { runtime, operations } = await createClearRuntime(saved, {
+    online: true,
+    fetchImpl: async (path) => {
+      if (path === '/api/auth/outlets') return { ok: true, json: async () => ({ outlets }) };
+      if (path === '/api/auth/outlet')
+        return {
+          ok: true,
+          json: async () => ({ user: { outletId: 'outlet-b', outletName: 'B' } }),
+        };
+      const stale = path.startsWith('/api/sales') && ++salesRequests === 1;
+      if (stale) await delayed;
+      return { ok: true, json: async () => ({ sales: [{ id: stale ? 'a' : 'b' }] }) };
+    },
+  });
+  await Promise.all([runtime.getSwitchOptions(), runtime.getSwitchOptions()]);
+  await runtime.getSwitchOptions();
+  assert.equal(operations.filter((path) => path === '/api/auth/outlets').length, 1);
+  const oldSales = runtime.refreshSalesHistory();
+  await runtime.setActiveOutlet('outlet-b');
+  releaseSales();
+  assert.equal(await oldSales, false);
+  assert.equal(runtime.getStateSnapshot().outletId, 'outlet-b');
+  assert.equal(salesRequests, 2);
+  assert.ok(!operations.includes('/api/health/live'));
+  assert.equal(operations.filter((path) => path === '/api/auth/outlet').length, 1);
 });

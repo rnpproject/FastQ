@@ -5,15 +5,15 @@
 .dashboard-page,
 .status {
   font-family: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background: #f6f8fc;
-  color: #0f2544;
+  background: #f4f6f8;
+  color: #08274c;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 html body:has(.marketing-page),
 html body:has(.dashboard-page),
 html body:has(.dash-login) {
-  background: #f6f8fc;
+  background: #f4f6f8;
 }
 
 /* Judul: weight 800, letter-spacing -0.02em (token Gemini) */
@@ -24,7 +24,7 @@ html body:has(.dash-login) {
 .status h1 {
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #0f2544;
+  color: #08274c;
 }
 
 /* Teks konten >= 13px; angka tabular-nums */
@@ -44,11 +44,11 @@ html body:has(.dash-login) {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fokus: outline 2px #1D4ED8 offset 2px */
+/* Fokus: outline 2px #0754cf offset 2px */
 .marketing-page :focus-visible,
 .dashboard-page :focus-visible,
 .status :focus-visible {
-  outline: 2px solid #1d4ed8;
+  outline: 2px solid #0754cf;
   outline-offset: 2px;
 }
 
@@ -77,13 +77,13 @@ html body:has(.dash-login) {
 }
 .marketing-page .marketing-brand {
   min-height: 44px;
-  color: #0f2544;
+  color: #08274c;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 .marketing-page .marketing-brand img {
   width: auto;
-  height: 36px;
+  height: 52px;
 }
 
 /* Tombol "Masuk" (ghost): border #E2E8F0, bg putih, teks navy, radius 12px */
@@ -92,7 +92,7 @@ html body:has(.dash-login) {
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   background: #ffffff;
-  color: #0f2544;
+  color: #08274c;
   box-shadow: 0 1px 2px rgba(15, 37, 68, 0.03);
 }
 .marketing-page .marketing-login:hover {
@@ -105,7 +105,7 @@ html body:has(.dash-login) {
   padding-top: 56px;
 }
 .marketing-page .eyebrow {
-  color: #1d4ed8;
+  color: #0754cf;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -113,7 +113,7 @@ html body:has(.dash-login) {
 }
 .marketing-page .marketing-copy h1 {
   letter-spacing: -0.02em;
-  color: #0f2544;
+  color: #08274c;
 }
 .marketing-page .marketing-copy > p {
   color: #475569;
@@ -123,19 +123,19 @@ html body:has(.dash-login) {
   font-size: 14px;
 }
 
-/* Tombol primer: radius 12px, teks putih bold, shadow-sm, hover #1E40AF */
+/* Tombol primer: radius 12px, teks putih bold, shadow-sm, hover #08274c */
 .marketing-page .marketing-actions .primary-action {
   min-height: 48px;
-  border: 1px solid #1d4ed8;
+  border: 1px solid #0754cf;
   border-radius: 12px;
-  background: #1d4ed8;
+  background: #0754cf;
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(15, 37, 68, 0.06);
 }
 .marketing-page .marketing-actions .primary-action:hover {
-  border-color: #1e40af;
-  background: #1e40af;
+  border-color: #08274c;
+  background: #08274c;
 }
 /* Tombol sekunder (ghost) */
 .marketing-page .marketing-actions .secondary-action {
@@ -143,7 +143,7 @@ html body:has(.dash-login) {
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   background: #ffffff;
-  color: #0f2544;
+  color: #08274c;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(15, 37, 68, 0.03);
 }
@@ -171,7 +171,7 @@ html body:has(.dash-login) {
     0 8px 20px rgba(15, 37, 68, 0.05);
 }
 .marketing-page .marketing-features article > span {
-  color: #1d4ed8;
+  color: #0754cf;
   font-size: 13px;
   font-weight: 800;
 }
@@ -179,7 +179,7 @@ html body:has(.dash-login) {
   font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #0f2544;
+  color: #08274c;
 }
 .marketing-page .marketing-features p {
   color: #475569;
@@ -235,7 +235,7 @@ html body:has(.dash-login) {
   border-bottom: 1px solid rgba(226, 232, 240, 0.85);
 }
 .dashboard-page .dash-header strong {
-  color: #0f2544;
+  color: #08274c;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -256,7 +256,7 @@ html body:has(.dash-login) {
 }
 .dashboard-page .dash-login h1 {
   font-size: 24px;
-  color: #0f2544;
+  color: #08274c;
 }
 .dashboard-page .dash-login p {
   color: #475569;
@@ -267,12 +267,12 @@ html body:has(.dash-login) {
   font-weight: 600;
 }
 .dashboard-page .dash-login a {
-  color: #1d4ed8;
+  color: #0754cf;
   font-weight: 600;
   text-decoration: none;
 }
 .dashboard-page .dash-login a:hover {
-  color: #1e40af;
+  color: #08274c;
   text-decoration: underline;
 }
 
@@ -285,12 +285,12 @@ html body:has(.dash-login) {
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   background: #f8fafc;
-  color: #0f2544;
+  color: #08274c;
   padding: 0 12px;
 }
 .dashboard-page .dash-login input:focus,
 .dashboard-page .dash-login select:focus {
-  border-color: #1d4ed8;
+  border-color: #0754cf;
   background: #ffffff;
   outline: none;
   box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.1);
@@ -299,9 +299,9 @@ html body:has(.dash-login) {
 /* Tombol primer login */
 .dashboard-page .dash-login .primary-action {
   min-height: 48px;
-  border: 1px solid #1d4ed8;
+  border: 1px solid #0754cf;
   border-radius: 12px;
-  background: #1d4ed8;
+  background: #0754cf;
   color: #ffffff;
   font-weight: 700;
   font-family: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -309,8 +309,8 @@ html body:has(.dash-login) {
   cursor: pointer;
 }
 .dashboard-page .dash-login .primary-action:hover {
-  background: #1e40af;
-  border-color: #1e40af;
+  background: #08274c;
+  border-color: #08274c;
 }
 .dashboard-page .dash-login .primary-action:disabled {
   opacity: 0.6;
@@ -322,22 +322,22 @@ html body:has(.dash-login) {
 
 /* Status/loading shell: samakan latar + navy */
 .status {
-  background: #f6f8fc;
-  color: #0f2544;
+  background: #f4f6f8;
+  color: #08274c;
 }
 .status p {
   color: #475569;
 }
 .status .primary-action {
   min-height: 48px;
-  border: 1px solid #1d4ed8;
+  border: 1px solid #0754cf;
   border-radius: 12px;
-  background: #1d4ed8;
+  background: #0754cf;
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(15, 37, 68, 0.06);
   cursor: pointer;
 }
 .status .primary-action:hover {
-  background: #1e40af;
+  background: #08274c;
 }

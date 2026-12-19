@@ -61,8 +61,8 @@ body {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  background-color: #f6f8fc;
-  color: #0f2544;
+  background-color: #f4f6f8;
+  color: #08274c;
 }
 /* Use the same text font across shell pages and the embedded POS screen. */
 .shell,
@@ -85,7 +85,7 @@ h3,
 .font-display {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   letter-spacing: -0.02em;
-  color: #0f2544;
+  color: #08274c;
 }
 
 /* --- 2b. Harga/total/nominal: angka tabular ---------------------------- */
@@ -113,14 +113,14 @@ h3,
 }
 
 /* --- 3. GRADIENT + WARNA (nilai kontrak bersama) ------------------------ */
-/* Judul/teks utama navy; background halaman #F6F8FC (tanpa ubah geometri). */
+/* Judul/teks utama navy; background halaman #f4f6f8 (tanpa ubah geometri). */
 h1,
 h2,
 h3 {
-  color: #0f2544;
+  color: #08274c;
 }
 html {
-  background-color: #f6f8fc;
+  background-color: #f4f6f8;
 }
 /* Latar kasir: menangkan atas body:has(#page-pos.active) #F6F7FB di
    cashier-theme.css (spesifisitas sama, file ini dimuat terakhir).
@@ -128,15 +128,15 @@ html {
 body:has(#page-pos.active),
 .shell:has(#page-pos.active),
 .shell:has(#page-pos.active) > main {
-  background-color: #f6f8fc;
+  background-color: #f4f6f8;
 }
 
 /* Logo/brand-mark: gradient 135deg; glyph putih fastq-cart.png tetap di
    atasnya (layer pertama). background-size berlapis: glyph 78% auto,
-   gradient cover. background-color fallback #1447E6. */
+   gradient cover. background-color fallback #0754cf. */
 .topbar .brand-mark {
-  background-color: #1447e6;
-  background-image: url('/fastq-cart.png'), linear-gradient(135deg, #1447e6, #1e40af);
+  background-color: #0754cf;
+  background-image: url('/fastq-cart.png'), linear-gradient(135deg, #0754cf, #08274c);
   background-repeat: no-repeat, no-repeat;
   background-position: center, center;
   background-size:
@@ -149,16 +149,16 @@ body:has(#page-pos.active),
 .mobile-pay-button,
 .button.primary,
 .marketing-page .marketing-actions .primary-action {
-  background: linear-gradient(90deg, #1447e6, #1d4ed8) !important;
-  border-color: #1d4ed8 !important;
+  background: #0754cf !important;
+  border-color: #0754cf !important;
   color: #ffffff !important;
 }
 #page-pos #payButton:hover,
 .mobile-pay-button:hover,
 .button.primary:hover,
 .marketing-page .marketing-actions .primary-action:hover {
-  background: linear-gradient(90deg, #1e40af, #1e3a8a) !important;
-  border-color: #1e40af !important;
+  background: #053f9c !important;
+  border-color: #08274c !important;
   color: #ffffff !important;
 }
 /* Disabled tetap abu-abu (konvensi cashier-theme.css). */

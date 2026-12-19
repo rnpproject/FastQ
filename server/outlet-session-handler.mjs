@@ -13,11 +13,16 @@ export function createOutletSessionHandler({
   return async function switchOutlet(req, res) {
     if (!pool) return json(res, 503, { error: 'DATABASE_URL belum dikonfigurasi.' });
     requireSameOrigin(req);
-    const actor = await activeSession(req);
+
     const input = await readJson(req, 20000);
     if (!isUuid(input.outletId)) return json(res, 400, { error: 'ID outlet tidak valid.' });
-    const result = await pool.query(
-      `SELECT o.id,o.name,o.code
+    const session = sessionUser(req);
+    if (!session) return json(res, 401, { error: 'Sesi berakhir. Silakan login kembali.' });
+    // Both checks use the signed identity and must succeed before issuing the cookie.
+    const [actor, result] = await Promise.all([
+      activeSession(req),
+      pool.query(
+        `SELECT o.id,o.name,o.code
        FROM users u JOIN outlets o ON o.id=$1
        WHERE u.id=$2 AND u.active=true
          AND (
@@ -30,11 +35,10 @@ export function createOutletSessionHandler({
              )
            )
          )`,
-      [input.outletId, actor.id],
-    );
+        [input.outletId, session.sub],
+      ),
+    ]);
     if (!result.rowCount) return json(res, 403, { error: 'Outlet tidak termasuk akses akun.' });
-    const session = sessionUser(req);
-    if (!session) return json(res, 401, { error: 'Sesi berakhir. Silakan login kembali.' });
     const outlet = result.rows[0];
     const token = signSession({ ...session, outletId: outlet.id });
     const maxAge = Math.max(0, Math.ceil((session.exp - Date.now()) / 1000));

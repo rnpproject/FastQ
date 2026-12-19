@@ -159,7 +159,9 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     syncTimer = null,
     syncFailureCount = 0,
     lastHealthProbeAt = 0,
-    salesLoading = false,
+    salesLoading = null,
+    switchingOutlet = false,
+    outletEpoch = 0,
     salesHasMore = false,
     stockHistoryLoading = false,
     stockHistoryPageCursors = [null],
@@ -280,6 +282,8 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     });
   }
   async function clearSession(clearData = false) {
+    outletCache = null;
+    outletEpoch++;
     session = null;
     delete state.settings.serverSession;
     state.settings.activeUserId = null;
@@ -462,11 +466,12 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     }
   }
   async function synchronizeState(manual = false) {
+    if (switchingOutlet) return;
     if (syncing) {
       if (!manual) return;
       while (syncing) await new Promise((resolve) => setTimeout(resolve, 10));
     }
-    if (!session?.user) {
+    if (!session?.user || switchingOutlet) {
       return;
     }
     if (!navigator.onLine) {
@@ -488,9 +493,16 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
           throw Object.assign(new Error('Server belum dapat dijangkau.'), { status: 503 });
         lastHealthProbeAt = Date.now();
       }
+      if (currentSyncController.signal.aborted) return;
       const outlet = getActiveOutletId();
       if (session.user.outletId !== outlet) {
-        const result = await sendApiRequest('/api/auth/outlet', 'POST', { outletId: outlet });
+        const result = await sendApiRequest(
+          '/api/auth/outlet',
+          'POST',
+          { outletId: outlet },
+          currentSyncController.signal,
+        );
+        if (currentSyncController.signal.aborted) return;
         session = {
           ...session,
           user: { ...session.user, ...result.user },
@@ -511,6 +523,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
           state.syncIssues = state.syncIssues.filter((issue) => !retriedIds.has(issue.eventId));
           persistState();
           await flushPendingWrites();
+          if (currentSyncController.signal.aborted) return;
           publishStateChange();
         }
       }
@@ -577,6 +590,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
         persistState();
       }
       await flushPendingWrites();
+      if (currentSyncController.signal.aborted) return;
       const result = await sendApiRequest(
         '/api/sync',
         'POST',
@@ -591,6 +605,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
         },
         currentSyncController.signal,
       );
+      if (currentSyncController.signal.aborted) return;
       const accepted = new Set(result.accepted || []);
       for (const rejected of result.rejected || []) {
         const event = state.syncOutbox.find((item) => item.id === rejected.id);
@@ -683,6 +698,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       }
       persistState();
       await flushPendingWrites();
+      if (currentSyncController.signal.aborted) return;
       if (!state.catalogInitialized)
         throw Object.assign(new Error('Server belum mengonfirmasi bootstrap katalog.'), {
           code: 'CATALOG_BOOTSTRAP_UNCONFIRMED',
@@ -713,6 +729,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
         }, delay);
       }
     } catch (error) {
+      if (currentSyncController.signal.aborted) return;
       if (error.code === 'LOCAL_STORAGE_WRITE_FAILED') {
         updateSyncStatus('Penyimpanan lokal gagal', 'error');
       } else if (error.code === 'CATALOG_BOOTSTRAP_UNCONFIRMED') {
@@ -761,8 +778,10 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
         }
       }
     } finally {
-      if (syncAbortController === currentSyncController) syncAbortController = null;
-      syncing = false;
+      if (syncAbortController === currentSyncController) {
+        syncAbortController = null;
+        syncing = false;
+      }
     }
   }
   async function login(identifier, password, totp = '') {
@@ -1884,27 +1903,46 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       state.outlets.find((x) => x.id === id || x.name === id) ||
       (getCurrentRole() === 'Pemilik' && outletDetails?.id === id ? outletDetails : null);
     if (!next) throw new Error('Outlet tidak ditemukan.');
-    if (session?.user && navigator.onLine && session.user.outletId !== next.id) {
-      const result = await sendApiRequest('/api/auth/outlet', 'POST', { outletId: next.id });
-      session = {
-        ...session,
-        user: { ...session.user, ...result.user },
-        expiresAt: result.expiresAt || session.expiresAt,
-      };
-      state.settings.serverSession = session;
-      state.settings.offlineSession = { user: session.user, expiresAt: session.expiresAt };
-      saveOfflineSessionProfile(session);
+    if (switchingOutlet) throw new Error('Perpindahan toko sedang diproses.');
+    if (next.id === state.activeOutlet && next.id === session?.user?.outletId) return;
+    switchingOutlet = true;
+    const previousSession = session;
+    syncAbortController?.abort();
+    syncAbortController = null;
+    syncing = false;
+    try {
+      if (session?.user && navigator.onLine && session.user.outletId !== next.id) {
+        const result = await sendApiRequest('/api/auth/outlet', 'POST', { outletId: next.id });
+        if (session !== previousSession || result.user?.outletId !== next.id)
+          throw new Error('Sesi toko berubah. Silakan coba lagi.');
+        lastHealthProbeAt = Date.now();
+        session = {
+          ...session,
+          user: { ...session.user, ...result.user },
+          expiresAt: result.expiresAt || session.expiresAt,
+        };
+        state.settings.serverSession = session;
+        state.settings.offlineSession = { user: session.user, expiresAt: session.expiresAt };
+        saveOfflineSessionProfile(session);
+      }
+      outletEpoch++;
+      salesLoading = null;
+      if (!state.outlets.some((outlet) => outlet.id === next.id)) state.outlets.push(next);
+      if (next.id !== state.activeOutlet) {
+        salesHasMore = false;
+        state.settings.salesCursor = null;
+      }
+      switchOutletLocalState(state, next.id);
+      state.activeOutlet = next.id;
+      restoreActiveShift(state, next.id);
+      persistState();
+    } catch (error) {
+      outletCache = null;
+      if (session === previousSession) updateSyncStatus('Gagal berpindah toko', 'error');
+      throw error;
+    } finally {
+      switchingOutlet = false;
     }
-    if (!state.outlets.some((outlet) => outlet.id === next.id)) state.outlets.push(next);
-    if (next.id !== state.activeOutlet) {
-      salesHasMore = false;
-      state.settings.salesCursor = null;
-    }
-    switchOutletLocalState(state, next.id);
-    state.activeOutlet = next.id;
-    restoreActiveShift(state, next.id);
-    persistState();
-    publishStateChange();
     void synchronizeState();
     void loadSalesHistory(true);
   }
@@ -2086,12 +2124,14 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     };
   }
   async function loadSalesHistory(reset = false, latestOnly = false) {
-    if (salesLoading || !session || !navigator.onLine) return false;
+    if (switchingOutlet || salesLoading || !session || !navigator.onLine) return false;
     if (reset) {
       state.settings.salesCursor = null;
       salesHasMore = false;
     }
-    salesLoading = true;
+    const epoch = outletEpoch;
+    const request = {};
+    salesLoading = request;
     try {
       const cursor = latestOnly ? null : state.settings.salesCursor;
       const params = new URLSearchParams({ limit: '50' });
@@ -2100,6 +2140,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
         params.set('beforeId', cursor.beforeId);
       }
       const result = await sendApiRequest(`/api/sales?${params}`);
+      if (epoch !== outletEpoch) return false;
       for (const remote of result.sales || []) {
         const normalized = normalizeServerSale(remote),
           index = state.sales.findIndex((item) => item.id === normalized.id);
@@ -2114,7 +2155,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       publishStateChange();
       return true;
     } catch (error) {
-      if (!session) return false;
+      if (!session || epoch !== outletEpoch) return false;
       if (error.status === 401 && navigator.onLine) return false;
       updateSyncStatus(
         error.code === 'LOCAL_STORAGE_WRITE_FAILED'
@@ -2124,7 +2165,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       );
       return false;
     } finally {
-      salesLoading = false;
+      if (salesLoading === request) salesLoading = null;
     }
   }
   async function exportSalesHistory(from, to) {
@@ -2406,27 +2447,51 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       throw new Error('Hanya Pemilik atau Admin yang dapat mengatur akses outlet.');
     return sendApiRequest('/api/auth/store-access');
   }
+  let outletCache = null;
+  function getSwitchOptions() {
+    if (!session?.user || !navigator.onLine) return Promise.resolve(state.outlets);
+    const key = session.user.id + '/' + session.user.role;
+    if (outletCache?.key === key && outletCache.until > Date.now()) return outletCache.request;
+    const previous = outletCache?.key === key ? outletCache : null;
+    const entry = { key, until: Date.now() + 30000 };
+    outletCache = entry;
+    entry.request = (
+      getCurrentRole() === 'Pemilik' ? getOwnedOutlets() : getAccessibleOutlets()
+    ).catch((error) => {
+      if (outletCache === entry) outletCache = null;
+      throw error;
+    });
+    // A previously authorized list can open while a fresh copy loads.
+    // The server still checks access on each online switch.
+    if (previous && state.outlets.length > 1) {
+      void entry.request.catch(() => {});
+      return previous.request;
+    }
+    return entry.request;
+  }
   async function getOwnedOutlets() {
     if (getCurrentRole() !== 'Pemilik')
       throw new Error('Hanya Pemilik yang dapat melihat daftar outlet.');
+    const userId = session.user.id;
     const result = await sendApiRequest('/api/auth/stores');
+    if (session?.user?.id !== userId) throw new Error('Sesi berubah.');
     if (!Array.isArray(result.stores))
       throw new Error('Server tidak mengembalikan daftar outlet milik Owner.');
     state.outlets = result.stores.map((outlet) => ({ ...outlet }));
     persistState();
-    await flushPendingWrites();
     return state.outlets;
   }
   async function getAccessibleOutlets() {
     if (!session?.user) throw new Error('Sesi login diperlukan untuk memuat daftar outlet.');
     if (getCurrentRole() === 'Pemilik')
       throw new Error('Gunakan daftar outlet milik Owner untuk berpindah outlet.');
+    const userId = session.user.id;
     const result = await sendApiRequest('/api/auth/outlets');
+    if (session?.user?.id !== userId) throw new Error('Sesi berubah.');
     if (!Array.isArray(result.outlets))
       throw new Error('Server tidak mengembalikan daftar outlet yang dapat diakses.');
     state.outlets = result.outlets.map((outlet) => ({ ...outlet }));
     persistState();
-    await flushPendingWrites();
     return state.outlets;
   }
   async function createOutlet(name, address = '') {
@@ -2440,6 +2505,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       name: normalizedName,
       address: normalizedAddress,
     });
+    outletCache = null;
     const index = state.outlets.findIndex((outlet) => outlet.id === result.store.id);
     if (index >= 0) state.outlets[index] = { ...state.outlets[index], ...result.store };
     else state.outlets.push(result.store);
@@ -2461,6 +2527,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       name: normalizedName,
       address: normalizedAddress,
     });
+    outletCache = null;
     const localOutlet = state.outlets.find((outlet) => outlet.id === storeId);
     if (localOutlet) {
       localOutlet.name = result.store.name;
@@ -2552,6 +2619,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       return true;
     },
     synchronize: synchronizeState,
+    isAuthenticated: () => !!session?.user,
     getStateSnapshot,
     getProductIcons: () => PRODUCT_ICONS,
     uploadProductImage,
@@ -2597,6 +2665,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     createUser,
     deleteUser,
     getUserOutletAccess,
+    getSwitchOptions,
     getOwnedOutlets,
     getAccessibleOutlets,
     createOutlet,

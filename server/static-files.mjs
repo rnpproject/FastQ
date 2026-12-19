@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { access, readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 const mime = {
@@ -56,6 +56,24 @@ const staticFileAllowlist = new Set([
 const staticAssetPath =
   /^\/(?:assets|vendor)\/(?:[a-z0-9._-]+\/)*[a-z0-9._-]+\.(?:js|css|svg|ico|png|jpe?g|webp|woff2?)$/i;
 
+// Only the two HTML templates are allowed. Never cache a response with a nonce.
+const templates = new Map();
+async function renderHtml(file, info, nonce) {
+  const version = [info.ino, info.size, info.mtimeMs, info.ctimeMs].join('/');
+  let template = templates.get(file);
+  if (template?.version !== version) {
+    const html = await readFile(file, 'utf8');
+    const parts = html.split(/<script(?=[\s>])/g).map((part) => Buffer.from(part));
+    template = { version, parts };
+    if (templates.size >= 2 && !templates.has(file)) templates.clear();
+    templates.set(file, template);
+  }
+  const tag = Buffer.from(`<script nonce="${nonce}"`);
+  const buffers = [template.parts[0]];
+  for (const part of template.parts.slice(1)) buffers.push(tag, part);
+  return Buffer.concat(buffers);
+}
+
 export async function serveStaticFile(
   res,
   url,
@@ -83,11 +101,14 @@ export async function serveStaticFile(
     return res.writeHead(404, securityHeaders()).end('Not Found');
   const requested = pathname === '/' ? '/index.html' : pathname;
   let file = resolve(staticRoot, `.${requested}`);
+  let info;
   try {
-    await access(file);
+    info = await stat(file);
   } catch {
-    if (!extname(pathname)) file = resolve(staticRoot, 'index.html');
-    else
+    if (!extname(pathname)) {
+      file = resolve(staticRoot, 'index.html');
+      info = await stat(file);
+    } else
       return res
         .writeHead(404, {
           'Content-Type': 'text/plain; charset=utf-8',
@@ -98,12 +119,8 @@ export async function serveStaticFile(
   const relativePath = relative(staticRoot, file);
   if (relativePath === '..' || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath))
     return res.writeHead(403).end('Forbidden');
-  let body = await readFile(file);
   const nonce = extname(file) === '.html' ? randomBytes(18).toString('base64') : '';
-  if (nonce)
-    body = Buffer.from(
-      body.toString('utf8').replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`),
-    );
+  const body = nonce ? await renderHtml(file, info, nonce) : await readFile(file);
   const isUnversionedAppAsset =
     /\.(?:js|mjs|css)$/.test(pathname) && !pathname.startsWith('/assets/');
   res.writeHead(200, {

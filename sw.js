@@ -55,7 +55,10 @@ self.addEventListener('install', (event) => {
       const cache = await caches.open(CACHE);
       await cache.addAll(CORE_ASSETS.map((path) => new Request(path, { cache: 'reload' })));
 
-      await Promise.allSettled(BUILD_ASSETS.map((assetPath) => cache.add(assetPath)));
+      const core = new Set(CORE_ASSETS);
+      await Promise.allSettled(
+        BUILD_ASSETS.filter((path) => !core.has(path)).map((assetPath) => cache.add(assetPath)),
+      );
 
       const appShell = await cache.match('./index.html');
       const shellHtml = appShell ? await appShell.text() : '';
@@ -66,7 +69,7 @@ self.addEventListener('install', (event) => {
       await Promise.all(
         referencedAssets.map(async (assetPath) => {
           try {
-            await cache.add(assetPath);
+            if (!(await cache.match(assetPath))) await cache.add(assetPath);
           } catch {}
         }),
       );

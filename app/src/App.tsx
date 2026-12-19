@@ -136,7 +136,7 @@ export default function App() {
   if (error)
     return (
       <main className="status">
-        <img className="brand-mark" src={`${import.meta.env.BASE_URL}fastq-mark.png`} alt="" />
+        <img className="brand-mark" src={`${import.meta.env.BASE_URL}fastq-icon-192.png`} alt="" />
         <h1>Penyimpanan terkunci</h1>
         <p>{error}</p>
       </main>
@@ -144,7 +144,7 @@ export default function App() {
   if (!ready)
     return (
       <main className="status">
-        <img className="brand-mark" src={`${import.meta.env.BASE_URL}fastq-mark.png`} alt="" />
+        <img className="brand-mark" src={`${import.meta.env.BASE_URL}fastq-icon-192.png`} alt="" />
         <p>Membuka FastQ…</p>
       </main>
     );

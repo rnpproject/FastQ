@@ -40,7 +40,7 @@ body:has(.dash-login) {
   border-color: #e2e8f0;
 }
 
-/* --- Nomor fitur "01/02/03": teks polos 13px bold #1D4ED8, tanpa pill ------- */
+/* --- Nomor fitur "01/02/03": teks polos 13px bold #0754cf, tanpa pill ------- */
 .marketing-page .marketing-features article > span {
   display: block;
   width: auto;
@@ -107,24 +107,17 @@ body:has(.dash-login) {
   .marketing-page .marketing-brand img {
     height: 46px;
   }
-  /* hero dilebarkan: kolom copy 1.15fr agar H1 56px muat tepat 2 baris */
   .marketing-page .marketing-hero {
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: 40px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 32px;
     min-height: 0;
-    padding: 56px 24px 36px;
+    padding: 54px 20px;
   }
-  .marketing-page .marketing-copy {
-    max-width: 660px;
-  }
-  /* H1 dibatasi 56px (dari 62px) */
   .marketing-page .marketing-copy h1 {
-    font-size: clamp(36px, 5vw, 56px);
+    font-size: clamp(40px, 5.3vw, 72px);
+    letter-spacing: -0.055em;
   }
   .marketing-page .marketing-copy > p {
-    max-width: 640px;
-  }
-  .marketing-page .marketing-visual img {
-    width: min(100%, 320px);
+    max-width: 460px;
   }
 }

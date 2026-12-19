@@ -149,7 +149,7 @@ function DashboardDropdown({
         <button
           ref={triggerRef}
           type="button"
-          className="w-full h-9 flex items-center justify-between gap-2 px-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-[#1d4ed8]/50 focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/20 focus:border-[#1d4ed8] transition-colors"
+          className="w-full h-9 flex items-center justify-between gap-2 px-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
           aria-label={label}
           aria-haspopup="listbox"
           aria-expanded={open}
@@ -160,7 +160,7 @@ function DashboardDropdown({
           <span className="truncate">{selectedLabel}</span>
           <i
             className={`ph-bold ph-caret-down text-sm text-slate-400 shrink-0 transition-transform ${
-              open ? 'rotate-180 text-[#1d4ed8]' : ''
+              open ? 'rotate-180 text-accent' : ''
             }`}
             aria-hidden="true"
           />
@@ -186,7 +186,7 @@ function DashboardDropdown({
                   aria-selected={isSelected}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs sm:text-sm transition-colors ${
                     isSelected
-                      ? 'bg-[#1d4ed8]/5 font-medium text-[#1d4ed8]'
+                      ? 'bg-accent/5 font-medium text-accent'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                   onClick={() => {
@@ -199,7 +199,7 @@ function DashboardDropdown({
                   <span className="truncate">{option.label}</span>
                   {isSelected && (
                     <i
-                      className="ph-bold ph-check text-sm text-[#1d4ed8] shrink-0"
+                      className="ph-bold ph-check text-sm text-accent shrink-0"
                       aria-hidden="true"
                     />
                   )}
@@ -241,7 +241,7 @@ function PaginationControls({
       <div className="flex items-center gap-1.5">
         <button
           type="button"
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:border-[#1d4ed8] hover:text-[#1d4ed8] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:border-accent hover:text-accent disabled:opacity-40 disabled:pointer-events-none transition-colors"
           aria-label={`Halaman sebelumnya (${currentPage - 1})`}
           disabled={currentPage === 1}
           onClick={() => onPageChange(currentPage - 1)}
@@ -251,7 +251,7 @@ function PaginationControls({
         </button>
         <button
           type="button"
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:border-[#1d4ed8] hover:text-[#1d4ed8] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:border-accent hover:text-accent disabled:opacity-40 disabled:pointer-events-none transition-colors"
           aria-label={`Halaman berikutnya (${currentPage + 1})`}
           disabled={currentPage === pageCount}
           onClick={() => onPageChange(currentPage + 1)}
@@ -301,7 +301,7 @@ function DetailPreviewModal({
         {/* Header Modal */}
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#1d4ed8]">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-accent">
               {preview.subtitle}
             </p>
             <h3
@@ -343,7 +343,7 @@ function DetailPreviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#1d4ed8] rounded-lg hover:bg-[#1e40af] transition-colors"
+            className="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-medium text-white bg-accent rounded-lg hover:bg-accent-dark transition-colors"
           >
             Tutup
           </button>
@@ -357,6 +357,7 @@ export default function OwnerDashboard() {
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [login, setLogin] = useState({ identifier: '', password: '', totp: '' });
   const [requiresTotp, setRequiresTotp] = useState(false);
 
@@ -655,27 +656,20 @@ export default function OwnerDashboard() {
 
   if (!authenticated) {
     return (
-      <main className="dashboard-shell min-h-screen bg-white text-slate-900 flex flex-col">
-        <header className="border-b border-slate-200 px-4 sm:px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+      <main className="dashboard-shell owner-entry">
+        <section className="owner-login" aria-labelledby="owner-title">
+          <a href="/" aria-label="Beranda FastQ">
             <img
-              className="w-8 h-8 object-contain"
-              src={`${import.meta.env.BASE_URL}fastq-mark.png`}
-              alt=""
+              width="56"
+              height="56"
+              src={`${import.meta.env.BASE_URL}fastq-icon-192.png`}
+              alt="FastQ"
             />
-            <span className="font-semibold tracking-tight text-sm">FastQ</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-sm text-slate-500">Dashboard</span>
-          </div>
-        </header>
-
-        <section className="flex-1 flex items-center justify-center p-4 sm:p-6">
-          <div className="w-full max-w-sm space-y-6">
+          </a>
+          <div className="space-y-4">
             <div className="space-y-1">
-              <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-                Masuk dashboard
-              </h1>
-              <p className="text-sm text-slate-500">Gunakan email atau nomor HP dan password.</p>
+              <h1 id="owner-title">Dashboard pemilik</h1>
+              <p className="text-sm text-slate-500">Masuk untuk melihat penjualan dan stok toko.</p>
             </div>
 
             <form onSubmit={signIn} className="space-y-4">
@@ -687,23 +681,30 @@ export default function OwnerDashboard() {
                   autoComplete="username"
                   maxLength={254}
                   required
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-[#1d4ed8]/15 transition-colors"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition-colors"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-slate-700">Password</span>
+                <span className="text-xs font-medium text-slate-700">Kata sandi</span>
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   maxLength={256}
                   value={login.password}
                   onChange={(e) => setLogin({ ...login, password: e.target.value })}
                   required
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-[#1d4ed8]/15 transition-colors"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition-colors"
                 />
               </label>
 
+              <button
+                className="reveal-password"
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? 'Sembunyikan' : 'Tampilkan'} kata sandi
+              </button>
               {requiresTotp && (
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium text-slate-700">Kode authenticator</span>
@@ -716,7 +717,7 @@ export default function OwnerDashboard() {
                     maxLength={6}
                     value={login.totp}
                     onChange={(e) => setLogin({ ...login, totp: e.target.value })}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-[#1d4ed8]/15 transition-colors"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition-colors"
                   />
                 </label>
               )}
@@ -724,7 +725,7 @@ export default function OwnerDashboard() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 text-sm font-medium text-white bg-[#1d4ed8] rounded-lg hover:bg-[#1e40af] disabled:opacity-50 transition-colors"
+                className="w-full py-2.5 px-4 text-sm font-medium text-white bg-accent rounded-lg hover:bg-accent-dark disabled:opacity-50 transition-colors"
               >
                 {loading ? 'Memeriksa...' : requiresTotp ? 'Verifikasi' : 'Masuk'}
               </button>
@@ -740,7 +741,7 @@ export default function OwnerDashboard() {
               Belum memiliki toko?{' '}
               <a
                 href="/pos"
-                className="font-medium text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af]"
+                className="font-medium text-accent underline underline-offset-4 hover:text-accent-dark"
               >
                 Daftar dan buat toko
               </a>
@@ -760,7 +761,7 @@ export default function OwnerDashboard() {
         <div className="max-w-xs w-full space-y-4">
           <img
             className="w-10 h-10 mx-auto object-contain"
-            src={`${import.meta.env.BASE_URL}fastq-mark.png`}
+            src={`${import.meta.env.BASE_URL}fastq-icon-192.png`}
             alt=""
           />
           <h1 className="text-base font-semibold text-slate-900">Dashboard toko</h1>
@@ -776,7 +777,7 @@ export default function OwnerDashboard() {
               <button
                 type="button"
                 onClick={() => void loadDashboard()}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#1d4ed8] rounded-lg hover:bg-[#1e40af]"
+                className="px-4 py-2 text-sm font-medium text-white bg-accent rounded-lg hover:bg-accent-dark"
               >
                 Coba lagi
               </button>
@@ -832,7 +833,7 @@ export default function OwnerDashboard() {
     (sum, product) => sum + (Number(product.quantity) || 0),
     0,
   );
-  const productColors = ['#315cf5', '#6488f8', '#94a3b8', '#cbd5e1', '#e7ebf2'];
+  const productColors = ['#074abc', '#2774d8', '#579aea', '#89bcf5', '#c0dbfb'];
   let productDonutCursor = 0;
   const productDonutBackground = data.topProducts.length
     ? `conic-gradient(${data.topProducts
@@ -946,7 +947,7 @@ export default function OwnerDashboard() {
         {
           label: 'Total Pembayaran',
           value: formatRupiah(sale.total_rupiah),
-          valueClass: 'text-[#1d4ed8] font-semibold',
+          valueClass: 'text-accent font-semibold',
         },
       ],
     });
@@ -981,7 +982,7 @@ export default function OwnerDashboard() {
         {
           label: 'Total Omzet',
           value: formatRupiah(day.value),
-          valueClass: 'text-[#1d4ed8] font-semibold',
+          valueClass: 'text-accent font-semibold',
         },
         { label: 'Jumlah Transaksi', value: `${day.transactions} transaksi` },
       ],
@@ -996,15 +997,27 @@ export default function OwnerDashboard() {
           <div className="flex items-center gap-2.5">
             <img
               className="w-8 h-8 shrink-0 object-contain"
-              src={`${import.meta.env.BASE_URL}fastq-mark.png`}
+              src={`${import.meta.env.BASE_URL}fastq-icon-192.png`}
               alt=""
             />
-            <div className="flex items-baseline gap-2">
-              <strong className="text-sm font-semibold tracking-tight text-slate-900">FastQ</strong>
-              <span className="text-xs text-slate-500">Dashboard Toko</span>
-            </div>
+            <strong className="owner-brand">Dashboard</strong>
           </div>
 
+          {sessionUser?.role === 'Pemilik' && (
+            <button
+              type="button"
+              className="stores-toggle"
+              aria-expanded={storeManagementOpen}
+              aria-controls="store-management-panel"
+              onClick={() => {
+                setStoreManagementOpen(!storeManagementOpen);
+                if (!storeManagementOpen) window.scrollTo(0, 0);
+              }}
+            >
+              <i className="ph ph-storefront" aria-hidden="true" />
+              Kelola toko
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void signOut()}
@@ -1020,35 +1033,13 @@ export default function OwnerDashboard() {
       {/* Main Content Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-6">
         {sessionUser?.role === 'Pemilik' && (
-          <section className="space-y-3">
-            <h2>
-              <button
-                type="button"
-                aria-expanded={storeManagementOpen}
-                aria-controls="store-management-panel"
-                onClick={() => setStoreManagementOpen((open) => !open)}
-                className="flex w-full items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:bg-slate-50 sm:p-5"
-              >
-                <span className="min-w-0">
-                  <span className="block text-base font-semibold text-slate-900">
-                    Toko dan akses pengguna
-                  </span>
-                  <span className="mt-1 block text-sm font-normal text-slate-600">
-                    Kelola detail toko dan akses pengguna.
-                  </span>
-                </span>
-                <i
-                  className={`ph ${storeManagementOpen ? 'ph-caret-up' : 'ph-caret-down'} shrink-0 text-lg text-slate-500`}
-                  aria-hidden="true"
-                />
-              </button>
-            </h2>
-
+          <section hidden={!storeManagementOpen}>
             <div
               id="store-management-panel"
               hidden={!storeManagementOpen}
               className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
             >
+              <h2 className="text-lg font-bold">Toko dan akses pengguna</h2>
               <form
                 onSubmit={createStore}
                 className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
@@ -1072,7 +1063,7 @@ export default function OwnerDashboard() {
                       maxLength={100}
                       required
                       placeholder="Contoh: FastQ Cabang Utama"
-                      className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-accent focus:outline-none focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
                   <label
@@ -1087,13 +1078,13 @@ export default function OwnerDashboard() {
                       maxLength={500}
                       rows={1}
                       placeholder="Alamat lengkap (opsional)"
-                      className="mt-1 block min-h-[42px] w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      className="mt-1 block min-h-[42px] w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-accent focus:outline-none focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
                   <button
                     type="submit"
                     disabled={managementBusy}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#1d4ed8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <i className="ph ph-plus" aria-hidden="true" />
                     Buat toko
@@ -1139,7 +1130,7 @@ export default function OwnerDashboard() {
                                   onChange={(event) => setEditStoreName(event.target.value)}
                                   maxLength={100}
                                   required
-                                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1d4ed8] focus:outline-none"
+                                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-accent focus:outline-none"
                                 />
                               </label>
                               <label className="block text-xs font-medium text-slate-600">
@@ -1149,7 +1140,7 @@ export default function OwnerDashboard() {
                                   onChange={(event) => setEditStoreAddress(event.target.value)}
                                   maxLength={500}
                                   rows={2}
-                                  className="mt-1 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1d4ed8] focus:outline-none"
+                                  className="mt-1 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-accent focus:outline-none"
                                 />
                               </label>
                               <div className="flex justify-end gap-2">
@@ -1164,7 +1155,7 @@ export default function OwnerDashboard() {
                                 <button
                                   type="submit"
                                   disabled={managementBusy}
-                                  className="rounded-lg bg-[#1d4ed8] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1e40af] disabled:opacity-50"
+                                  className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-dark disabled:opacity-50"
                                 >
                                   Simpan detail
                                 </button>
@@ -1288,13 +1279,13 @@ export default function OwnerDashboard() {
         )}
 
         {/* Header & Unified Filter Bar */}
-        <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 p-4 sm:p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <section className="sales-toolbar flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
               Ringkasan penjualan
             </h1>
             <p className="text-xs sm:text-sm text-slate-600">
-              Data transaksi perangkat yang sudah tersinkron ke server.
+              Berdasarkan transaksi yang sudah tersinkron.
             </p>
           </div>
 
@@ -1337,7 +1328,7 @@ export default function OwnerDashboard() {
                 aria-busy={loading}
                 aria-label="Segarkan data"
                 title="Segarkan data"
-                className="h-9 px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-white bg-[#1d4ed8] rounded-lg hover:bg-[#1e40af] disabled:opacity-50 transition-colors shrink-0"
+                className="h-9 px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-white bg-accent rounded-lg hover:bg-accent-dark disabled:opacity-50 transition-colors shrink-0"
               >
                 <i
                   className={`ph-bold ph-arrows-clockwise text-sm ${loading ? 'animate-spin' : ''}`}
@@ -1356,91 +1347,62 @@ export default function OwnerDashboard() {
         )}
 
         {/* Key Metrics Card */}
-        <section
-          aria-label="Metrik penjualan"
-          className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-slate-100 bg-white border border-slate-200 rounded-2xl shadow-sm p-2.5 sm:p-3 tabular-nums"
-        >
-          <div className="relative min-w-0 px-3 py-2.5 border-r border-b border-slate-100 lg:border-b-0">
-            <span className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-[#1447E6]">
-              <i className="ph ph-currency-circle-dollar text-base" aria-hidden="true" />
-            </span>
-            <p className="truncate whitespace-nowrap pr-8 text-[10px] font-bold uppercase tracking-[0.08em] text-[#1447E6]">
-              Penjualan bersih
-            </p>
-            <strong className="report-kpi-value mt-1 block max-w-full truncate pr-8 font-display text-[clamp(0.75rem,1.7vw,1.5rem)] font-extrabold text-[#0F2544]">
-              {formatRupiah(data.revenue)}
-            </strong>
-            <p className="mt-1 truncate text-[10px] text-slate-400">Total omzet periode aktif</p>
-          </div>
-          <div className="relative min-w-0 px-3 py-2.5 border-b border-slate-100 lg:border-b-0">
-            <span className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <i className="ph ph-trend-up text-base" aria-hidden="true" />
-            </span>
-            <p className="truncate whitespace-nowrap pr-8 text-[10px] font-bold uppercase tracking-[0.08em] text-emerald-600">
-              Laba kotor
-            </p>
-            <strong className="report-kpi-value mt-1 block max-w-full truncate pr-8 font-display text-[clamp(0.75rem,1.7vw,1.5rem)] font-extrabold text-[#0F2544]">
-              {formatRupiah(data.gross_profit)}
-            </strong>
-            <p className="mt-1 truncate text-[10px] text-slate-400">Margin kotor dari penjualan</p>
-          </div>
-          <div className="relative min-w-0 px-3 py-2.5 border-r border-slate-100">
-            <span className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-              <i className="ph ph-wallet text-base" aria-hidden="true" />
-            </span>
-            <p className="truncate whitespace-nowrap pr-8 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
-              Modal (HPP)
-            </p>
-            <strong className="report-kpi-value mt-1 block max-w-full truncate pr-8 font-display text-[clamp(0.75rem,1.7vw,1.5rem)] font-extrabold text-[#0F2544]">
-              {formatRupiah(data.capital)}
-            </strong>
-            <p className="mt-1 truncate text-[10px] text-slate-400">Modal barang terjual</p>
-          </div>
-          <div className="relative min-w-0 px-3 py-2.5">
-            <span className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-500">
-              <i className="ph ph-receipt text-base" aria-hidden="true" />
-            </span>
-            <p className="truncate whitespace-nowrap pr-8 text-[10px] font-bold uppercase tracking-[0.08em] text-indigo-500">
-              Volume transaksi
-            </p>
-            <strong className="report-kpi-value mt-1 block max-w-full truncate pr-8 font-display text-[clamp(0.75rem,1.7vw,1.5rem)] font-extrabold text-[#0F2544]">
-              {data.transactions}{' '}
-              <span className="text-[0.6875em] font-medium text-slate-400">trx</span>,{' '}
-              {formatQuantity(data.item_volume)}{' '}
-              <span className="text-[0.6875em] font-medium text-slate-400">item</span>
-            </strong>
-            <p className="mt-1 truncate text-[10px] text-slate-400">
-              Total transaksi dan item terjual
-            </p>
-          </div>
+        <section aria-label="Metrik penjualan" className="sales-metrics">
+          {[
+            ['Penjualan bersih', formatRupiah(data.revenue), 'Omzet periode ini', 'ph-wallet'],
+            [
+              'Laba kotor',
+              formatRupiah(data.gross_profit),
+              'Sebelum biaya operasional',
+              'ph-trend-up',
+            ],
+            ['Modal (HPP)', formatRupiah(data.capital), 'Harga pokok penjualan', 'ph-package'],
+            [
+              'Transaksi',
+              formatQuantity(data.transactions),
+              formatQuantity(data.item_volume) + ' item terjual',
+              'ph-receipt',
+            ],
+          ].map(([label, amount, caption, icon]) => (
+            <div key={label}>
+              <p>
+                <i aria-hidden="true" className={'ph ' + icon} />
+                {label}
+              </p>
+              <strong>{amount}</strong>
+              <small>{caption}</small>
+            </div>
+          ))}
         </section>
 
         {/* Daily Revenue Trend Card */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <section className="lg:col-span-7 flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="trend-heading flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700">
                   Performa harian
                 </p>
-                <h2 className="mt-0.5 whitespace-nowrap text-base font-extrabold text-[#0F2544]">
-                  Trend penjualan bulanan
+                <h2 className="mt-0.5 whitespace-nowrap text-base font-extrabold text-ink">
+                  Tren penjualan
                 </h2>
               </div>
               <div className="inline-flex shrink-0 items-center rounded-xl bg-slate-100 p-1 text-[10px] font-semibold">
                 <button
                   type="button"
+                  aria-pressed={!chartDetail}
                   onClick={() => setChartDetail(false)}
                   className={`rounded-lg px-2.5 py-1.5 ${!chartDetail ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-500'}`}
                 >
-                  Normal
+                  Grafik
                 </button>
                 <button
                   type="button"
+                  aria-pressed={chartDetail}
                   onClick={() => setChartDetail(true)}
                   className={`rounded-lg px-2.5 py-1.5 ${chartDetail ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-500'}`}
                 >
-                  Detail Harian
+                  Harian
                 </button>
               </div>
             </div>
@@ -1450,7 +1412,7 @@ export default function OwnerDashboard() {
                 <div
                   className={`dashboard-chart-tooltip absolute z-10 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-lg pointer-events-none ${tooltipTrendPoint.y < chartHeight / 2 ? 'is-below' : ''}`}
                   style={{
-                    left: `${Math.min(90, Math.max(10, (tooltipTrendPoint.x / chartWidth) * 100))}%`,
+                    left: `clamp(74px, ${(tooltipTrendPoint.x / chartWidth) * 100}%, 100% - 74px)`,
                     top: `${(tooltipTrendPoint.y / chartHeight) * 100}%`,
                   }}
                 >
@@ -1461,10 +1423,10 @@ export default function OwnerDashboard() {
                       year: 'numeric',
                     })}
                   </span>
-                  <strong className="block whitespace-nowrap text-xs font-extrabold text-[#0F2544]">
+                  <strong className="block whitespace-nowrap text-xs font-extrabold text-ink">
                     {formatRupiah(tooltipTrendDay.value)}
                   </strong>
-                  <span className="block whitespace-nowrap text-[9px] font-semibold text-[#1447E6]">
+                  <span className="block whitespace-nowrap text-[9px] font-semibold text-accent">
                     {tooltipTrendDay.transactions} transaksi
                   </span>
                 </div>
@@ -1478,8 +1440,8 @@ export default function OwnerDashboard() {
               >
                 <defs>
                   <linearGradient id="dashboard-trend-fill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#315cf5" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#315cf5" stopOpacity="0.015" />
+                    <stop offset="0%" stopColor="#074abc" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#074abc" stopOpacity="0.015" />
                   </linearGradient>
                 </defs>
                 {chartTicks.map((tick) => (
@@ -1508,7 +1470,7 @@ export default function OwnerDashboard() {
                   <path
                     d={chartLine}
                     fill="none"
-                    stroke="#315cf5"
+                    stroke="#074abc"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -1521,7 +1483,7 @@ export default function OwnerDashboard() {
                     x2={tooltipTrendPoint.x}
                     y1={chartTop}
                     y2={chartBottom}
-                    stroke="#315cf5"
+                    stroke="#074abc"
                     strokeWidth="1.5"
                     strokeDasharray="4 4"
                     vectorEffect="non-scaling-stroke"
@@ -1563,9 +1525,9 @@ export default function OwnerDashboard() {
                         index === 0 ||
                         index === chartPoints.length - 1
                           ? '#ffffff'
-                          : '#315cf5'
+                          : '#074abc'
                       }
-                      stroke="#315cf5"
+                      stroke="#074abc"
                       strokeWidth={
                         index === tooltipTrendIndex ||
                         index === 0 ||
@@ -1591,7 +1553,7 @@ export default function OwnerDashboard() {
                       key={`date-${day.day}`}
                       x={x}
                       y="238"
-                      textAnchor="middle"
+                      textAnchor={index === visibleTrend.length - 1 && index > 0 ? 'end' : 'middle'}
                       fill="#8191aa"
                       fontSize="11"
                       fontFamily="FastQ Inter, sans-serif"
@@ -1642,9 +1604,7 @@ export default function OwnerDashboard() {
                 </h2>
               </div>
               <span className="flex shrink-0 flex-col items-end">
-                <span className="whitespace-nowrap text-[11px] font-bold text-[#1447E6]">
-                  Top 5
-                </span>
+                <span className="whitespace-nowrap text-[11px] font-bold text-accent">Top 5</span>
                 <span className="mt-0.5 whitespace-nowrap text-[10px] font-semibold tabular-nums text-slate-500">
                   {data.topProducts[0]
                     ? `#1 | ${Math.round(((Number(data.topProducts[0].quantity) || 0) / Math.max(1, topProductTotal)) * 100)}%`
@@ -1681,8 +1641,11 @@ export default function OwnerDashboard() {
                         </span>
                         <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-200">
                           <span
-                            className="block h-full rounded-full bg-[#315cf5]"
-                            style={{ width: `${Math.max(5, share * 100)}%` }}
+                            className="block h-full rounded-full"
+                            style={{
+                              backgroundColor: productColors[index % productColors.length],
+                              width: `${share * 100}%`,
+                            }}
                           />
                         </span>
                       </span>
@@ -1703,7 +1666,7 @@ export default function OwnerDashboard() {
                   style={{ background: productDonutBackground }}
                 >
                   <div className="flex h-[108px] w-[108px] flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-center">
-                    <span className="font-display text-xl font-extrabold leading-none tabular-nums text-[#315CF5]">
+                    <span className="font-display text-xl font-extrabold leading-none tabular-nums text-accent">
                       {formatQuantity(topProductTotal)}
                     </span>
                     <span className="mt-1 whitespace-nowrap text-[10px] font-medium text-slate-500">
@@ -1719,9 +1682,7 @@ export default function OwnerDashboard() {
         {/* Period Summary & Recent Transactions */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <section className="lg:col-span-5 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="whitespace-nowrap text-sm font-extrabold text-[#0F2544]">
-              Ringkasan periode
-            </h2>
+            <h2 className="whitespace-nowrap text-sm font-extrabold text-ink">Ringkasan periode</h2>
             <div>
               <p className="mb-2 whitespace-nowrap text-[11px] font-bold text-slate-500">
                 Tanggal penjualan tertinggi
@@ -1735,12 +1696,12 @@ export default function OwnerDashboard() {
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span
-                          className={`min-w-6 shrink-0 text-center text-[10px] tabular-nums ${index === 0 ? 'font-extrabold text-[#1447E6]' : 'font-bold text-[#0F2544]'}`}
+                          className={`min-w-6 shrink-0 text-center text-[10px] tabular-nums ${index === 0 ? 'font-extrabold text-accent' : 'font-bold text-ink'}`}
                         >
                           {String(index + 1).padStart(2, '0')}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate whitespace-nowrap text-xs font-bold text-[#0F2544]">
+                          <p className="truncate whitespace-nowrap text-xs font-bold text-ink">
                             {new Date(`${day.day}T00:00:00`).toLocaleDateString('id-ID', {
                               weekday: 'short',
                               day: 'numeric',
@@ -1752,7 +1713,7 @@ export default function OwnerDashboard() {
                           </p>
                         </div>
                       </div>
-                      <span className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#0F2544]">
+                      <span className="shrink-0 whitespace-nowrap text-xs font-extrabold text-ink">
                         {formatRupiah(day.value)}
                       </span>
                     </li>

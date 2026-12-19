@@ -43,3 +43,44 @@ test('unversioned app modules are revalidated while hashed bundles remain cachea
     await rm(staticRoot, { recursive: true, force: true });
   }
 });
+
+test('HTML templates keep nonces per response and refresh on rebuild', async () => {
+  const staticRoot = await mkdtemp(join(tmpdir(), 'fastq-html-'));
+  const file = join(staticRoot, 'index.html');
+  const load = async (path) => {
+    let nonce;
+    let html;
+    await serveStaticFile(
+      {
+        writeHead(status, headers) {
+          assert.equal(status, 200);
+          nonce = headers.nonce;
+          assert.equal(headers['Cache-Control'], 'no-cache');
+        },
+        end(body) {
+          html = body.toString();
+        },
+      },
+      new URL(path, 'http://localhost'),
+      { staticRoot, staticBuildAvailable: true, securityHeaders: (value) => ({ nonce: value }) },
+    );
+    assert.ok(nonce);
+    return { nonce, html };
+  };
+  try {
+    await writeFile(file, '<script></script>Kasir<script type="module"></script>');
+    const first = await load('/');
+    const second = await load('/dashboard');
+    assert.notEqual(first.nonce, second.nonce);
+    for (const { html, nonce } of [first, second]) {
+      assert.equal(
+        html,
+        `<script nonce="${nonce}"></script>Kasir<script nonce="${nonce}" type="module"></script>`,
+      );
+    }
+    await writeFile(file, 'Versi baru');
+    assert.equal((await load('/')).html, 'Versi baru');
+  } finally {
+    await rm(staticRoot, { recursive: true, force: true });
+  }
+});
