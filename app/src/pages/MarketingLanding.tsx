@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import './marketing.css';
 import previewImage from '../../../assets/branding/preview.webp';
 
@@ -6,26 +7,19 @@ const androidDownloadUrl =
 
 const features = [
   {
-    number: '01',
     icon: 'ph-shopping-cart-simple',
     title: 'Transaksi praktis',
-    description:
-      'Pilih produk, atur keranjang, dan selesaikan pembayaran dengan alur kasir yang ringkas.',
-    detail: 'Tunai, QRIS, Piutang',
+    description: 'Terima pembayaran tunai dan QRIS, atau catat piutang.',
   },
   {
-    number: '02',
     icon: 'ph-package',
     title: 'Operasional teratur',
-    description: 'Pantau stok, shift, kas, dan aktivitas pengguna dari satu aplikasi.',
-    detail: 'Stok, Shift, Kas',
+    description: 'Kelola stok, shift, dan kas dalam satu aplikasi.',
   },
   {
-    number: '03',
     icon: 'ph-chart-line-up',
     title: 'Laporan penjualan',
-    description: 'Lihat ringkasan penjualan dan performa outlet dengan data yang mudah dibaca.',
-    detail: 'Ringkasan, Produk, Ekspor',
+    description: 'Pantau penjualan tiap cabang dan ekspor laporannya.',
   },
 ];
 
@@ -36,16 +30,59 @@ const steps = [
 ];
 
 export default function MarketingLanding() {
+  const [open, setOpen] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: Event) {
+      if (!nav.current?.contains(event.target as Node)) setOpen(false);
+    }
+    const desktop = window.matchMedia('(min-width: 761px)');
+    const close = () => setOpen(false);
+    desktop.addEventListener('change', close);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      desktop.removeEventListener('change', close);
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [open]);
   const baseUrl = import.meta.env.BASE_URL;
 
   return (
     <main className="marketing-page" id="beranda">
       <header className="marketing-header">
-        <nav className="marketing-nav" aria-label="Navigasi utama">
+        <nav
+          ref={nav}
+          onKeyDown={(event) => {
+            if (open && event.key === 'Escape') {
+              setOpen(false);
+              toggle.current?.focus();
+            }
+          }}
+          onClick={(event) => {
+            if ((event.target as Element).closest('a')) setOpen(false);
+          }}
+          className="marketing-nav"
+          aria-label="Navigasi utama"
+        >
           <a className="marketing-brand" href="#beranda" aria-label="FastQ, beranda">
             <img src={`${baseUrl}fastq-icon-192.png`} alt="" />
           </a>
-          <div className="marketing-nav-links">
+          <button
+            type="button"
+            ref={toggle}
+            className="marketing-toggle"
+            onClick={() => setOpen(!open)}
+            aria-label={open ? 'Tutup menu' : 'Buka menu'}
+            aria-expanded={open}
+            aria-controls="landing-links"
+          >
+            <i className={open ? 'ph ph-x' : 'ph ph-list'} aria-hidden="true" />
+          </button>
+          <div id="landing-links" className="marketing-nav-links">
             <a href="#beranda">Beranda</a>
             <a href="#fitur">Fitur</a>
             <a href="#cara-kerja">Cara kerja</a>
@@ -60,7 +97,7 @@ export default function MarketingLanding() {
       <div className="marketing-content">
         <section className="marketing-hero" aria-labelledby="landing-title">
           <div className="marketing-copy">
-            <span className="marketing-eyebrow">FastQ untuk toko dan kedai</span>
+            <span className="marketing-eyebrow">Kasir untuk toko dan kedai</span>
             <h1 id="landing-title">
               Kasir praktis.
               <br />
@@ -86,9 +123,7 @@ export default function MarketingLanding() {
               <span className="note-icon">
                 <i className="ph-bold ph-check" aria-hidden="true" />
               </span>
-              <span>
-                Setelah masuk, kasir tetap bisa mencatat transaksi saat internet terputus.
-              </span>
+              <span>Setelah masuk, kasir tetap bisa digunakan tanpa internet.</span>
             </div>
           </div>
 
@@ -107,19 +142,11 @@ export default function MarketingLanding() {
 
         <section className="marketing-features" id="fitur" aria-label="Fitur FastQ">
           {features.map((feature) => (
-            <article className="feature-card" key={feature.number}>
-              <div className="feature-card-top">
-                <span className="feature-icon">
-                  <i className={`ph ${feature.icon}`} aria-hidden="true" />
-                </span>
-                <span className="feature-number">{feature.number}</span>
-              </div>
+            <article className="feature-card" key={feature.title}>
+              <i className={`ph ${feature.icon}`} aria-hidden="true" />
               <div>
                 <h2>{feature.title}</h2>
                 <p>{feature.description}</p>
-              </div>
-              <div className="feature-detail">
-                <span>{feature.detail}</span>
               </div>
             </article>
           ))}

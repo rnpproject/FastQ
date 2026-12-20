@@ -1,0 +1,364 @@
+.platform {
+  min-height: 100%;
+  background: #f4f7fb;
+  color: #08274c;
+  font:
+    14px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.platform :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.platform h1 {
+  font-size: clamp(23px, 3vw, 30px);
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+}
+.platform h2 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.platform h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.platform p,
+.platform small {
+  color: #576d85;
+  font-size: 13px;
+  margin-top: 5px;
+}
+.platform [role='alert'] {
+  color: #a32b36;
+}
+.platform :is(input, button, select) {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: white;
+  border: 1px solid #d4dfeb;
+  border-radius: 10px;
+  padding: 9px 13px;
+  min-height: 40px;
+  max-width: 100%;
+  min-width: 0;
+}
+.platform :is(button, select) {
+  font-weight: 600;
+  cursor: pointer;
+}
+.platform button:hover:not(:disabled) {
+  background: #edf4ff;
+}
+.platform button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.platform button.pa-primary {
+  background: #0754cf;
+  border-color: #0754cf;
+  color: white;
+}
+.platform button.pa-primary:hover:not(:disabled) {
+  background: #0645ad;
+}
+.pa-wrap {
+  width: min(1160px, 94%);
+  margin: auto;
+}
+.platform > header {
+  background: white;
+  border-bottom: 1px solid #e0e8f2;
+  padding: 12px 0;
+}
+.pa-logo,
+.pa-tools,
+.pa-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pa-line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pa-logo {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  font-size: 17px;
+}
+.pa-body {
+  display: grid;
+  gap: 18px;
+  padding: 32px 0 52px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pa-title {
+  margin-bottom: 6px;
+}
+.pa-card {
+  padding: 22px;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid #dfe7f0;
+  box-shadow: 0 3px 10px #08274c04;
+  min-width: 0;
+}
+.pa-entry {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.pa-entry .pa-card {
+  width: min(418px, 100%);
+  padding: 28px;
+}
+.pa-entry .pa-logo {
+  margin-bottom: 24px;
+}
+.pa-entry h1 {
+  font-size: 24px;
+}
+.pa-entry label {
+  font-weight: 600;
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+.pa-entry input {
+  font-weight: 400;
+  font-size: 16px;
+}
+.pa-entry button {
+  width: 100%;
+  margin-top: 22px;
+}
+.pa-metrics,
+.pa-split {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.pa-metrics .pa-card {
+  font-weight: 600;
+}
+.pa-metrics p {
+  font-weight: 400;
+}
+.pa-metrics strong,
+.pa-controls strong,
+.pa-read strong {
+  display: block;
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.pa-metrics .pa-card:first-child {
+  background: linear-gradient(120deg, #fff, #e6efff);
+  color: #074ab6;
+  border-color: #ccddf8;
+}
+.pa-split {
+  grid-template-columns: 2fr 1fr;
+}
+.pa-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.pa-controls h3 {
+  margin-top: 28px;
+  color: #49637e;
+}
+.pa-controls p {
+  margin-bottom: 18px;
+  line-height: 1.7;
+}
+.pa-controls button {
+  margin-top: auto;
+}
+.pa-read {
+  margin-top: 10px;
+  color: #586c83;
+}
+.pa-read strong {
+  display: inline;
+  color: #08274c;
+  margin-right: 6px;
+}
+.pa-chart {
+  height: 130px;
+  margin-top: 15px;
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid #d7e0ed;
+  background: repeating-linear-gradient(to bottom, #edf2f8 0 1px, transparent 1px 25%);
+}
+.platform .pa-chart button {
+  background: none;
+  border: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+}
+.pa-chart button span {
+  width: 65%;
+  max-width: 52px;
+  border-radius: 6px 6px 0 0;
+  background: #a7c6f8;
+}
+.pa-chart button[aria-pressed='true'] span {
+  background: #0754cf;
+}
+.pa-axis {
+  color: #60728a;
+  margin: 7px 0 12px;
+  font-size: 12px;
+}
+.pa-table {
+  margin-top: 20px;
+}
+.pa-columns {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.2fr 1fr 0.6fr 114px;
+  gap: 12px;
+  padding: 13px 14px;
+  overflow-wrap: anywhere;
+}
+.pa-columns > :last-child {
+  justify-self: end;
+}
+.pa-columns p {
+  margin: 1px 0 0;
+}
+.pa-columns + .pa-columns,
+.pa-record + .pa-record,
+.pa-pager {
+  border-top: 1px solid #ecf0f5;
+}
+.pa-tablehead {
+  background: #f3f6fa;
+  border-radius: 9px;
+  color: #52677f;
+  font-weight: 600;
+  font-size: 12px;
+}
+.pa-record {
+  padding: 14px 0;
+}
+.pa-pager {
+  padding-top: 16px;
+  font-size: 12px;
+}
+.pa-tools input {
+  width: 235px;
+}
+@media (max-width: 850px) {
+  .pa-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pa-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pa-controls h3 {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 620px) {
+  .pa-wrap {
+    width: calc(100% - 24px);
+  }
+  .pa-body {
+    gap: 12px;
+    padding-top: 20px;
+  }
+  .pa-card {
+    padding: 16px;
+  }
+  .pa-metrics {
+    gap: 9px;
+  }
+  .pa-metrics .pa-card {
+    padding: 13px;
+    font-size: 13px;
+  }
+  .pa-metrics strong {
+    font-size: 23px;
+  }
+  .pa-metrics p {
+    font-size: 12px;
+  }
+  .platform header .pa-tools span,
+  .pa-tablehead {
+    display: none;
+  }
+  .pa-logo {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .platform h2 {
+    font-size: 16px;
+  }
+  .platform :is(select, button) {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .platform .pa-chart button {
+    padding: 0;
+  }
+  .pa-tools,
+  .pa-tools input {
+    flex: 1;
+  }
+  .pa-title .pa-tools,
+  .platform form.pa-tools {
+    flex-basis: 100%;
+  }
+  .platform header .pa-tools {
+    justify-content: end;
+  }
+  .pa-title select {
+    flex: 1;
+  }
+  .pa-columns:not(.pa-tablehead) {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 0;
+    font-size: 13px;
+  }
+  .pa-columns > div:nth-child(2) {
+    text-align: right;
+  }
+  .pa-pager {
+    gap: 4px;
+  }
+  .platform .pa-pager button {
+    padding: 6px;
+  }
+}
+.platform details summary {
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.platform details form {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.platform details input {
+  max-width: 190px;
+}
+.pa-entry form button + button {
+  margin-top: 10px;
+}

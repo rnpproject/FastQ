@@ -1181,3 +1181,311 @@ body.design-auth-required > #designActionDialog {
     color: #91414b;
   }
 }
+
+/* Staff and cash operations */
+:is(#page-absen, #page-shift) > .tab-fixed-header + div {
+  margin-top: 0;
+}
+:is(#page-absen, #page-shift) h2 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+:is(#page-absen, #page-shift) .tab-fixed-header button,
+#shiftActionButton,
+#shiftDateFilter,
+.attendance-tools button {
+  min-height: 36px;
+}
+:is(#page-absen, #page-shift) .text-slate-400 {
+  color: #60748a;
+}
+.operations-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 36px 8px;
+  font-size: 13px;
+  color: #536982;
+  text-align: center;
+}
+.operations-empty i,
+.attendance-metrics i {
+  display: inline-grid;
+  place-items: center;
+  background: #edf4ff;
+  color: #1458bc;
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  border-radius: 12px;
+}
+.attendance-metrics > div {
+  padding: 18px;
+}
+.attendance-metrics p:first-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #405671;
+  font-size: 13px;
+  font-weight: 600;
+}
+.attendance-metrics p + p {
+  font-size: 26px;
+  margin-top: 10px;
+  line-height: 1.3;
+}
+.attendance-metrics p + p span {
+  font-size: 13px;
+}
+.attendance-metrics > div:first-child,
+.shift-overview > div:first-child {
+  background: linear-gradient(110deg, #f9fbff, #edf4ff);
+}
+.shift-overview > div:first-child {
+  padding-block: 12px;
+}
+.shift-overview.is-closed #activeShiftStatusText ~ span {
+  display: none;
+}
+.shift-overview.is-closed #shiftActionButton {
+  background: #0754cf;
+  color: white;
+  border-color: #0754cf;
+}
+.shift-balances {
+  padding-block: 20px;
+}
+.shift-balances p:first-child {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #526880;
+  font-weight: 600;
+}
+.shift-balances p[id] {
+  font-size: clamp(18px, 1.55vw, 24px);
+  margin-block: 6px;
+  line-height: 1.35;
+}
+.shift-balances #shiftExpectedCashText {
+  color: #0754cf;
+}
+.shift-balances :is(#shiftOpeningText, #shiftExpectedCashText) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#activeShiftStatusText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#absenList > div[onclick] {
+  padding-block: 16px;
+}
+#absenList > div[onclick] p:last-child {
+  white-space: normal;
+  line-height: 1.6;
+  font-size: 12px;
+}
+@media (min-width: 900px) {
+  .shift-balances {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+  }
+  .shift-balances > div:first-child {
+    padding: 0 18px 0 0;
+  }
+  .shift-balances > div + div {
+    padding-top: 0;
+    border-top: none;
+    border-left: 1px solid #e1e8f1;
+    padding-left: 24px;
+  }
+}
+@media (max-width: 640px) {
+  .attendance-tools {
+    flex-wrap: wrap;
+  }
+  .attendance-tools > div:last-child {
+    flex-direction: row-reverse;
+  }
+  #page-shift .tab-fixed-header button {
+    padding-inline: 7px;
+  }
+  .shift-balances > div + div {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+.shift-instructions,
+.shift-overview.is-closed .shift-balances {
+  display: none;
+}
+.shift-overview.is-closed .shift-instructions {
+  display: block;
+  font-size: 13px;
+  color: #516982;
+  padding: 18px 20px;
+  line-height: 1.65;
+}
+#page-shift .card-surface:has(#shiftCashLogList .operations-empty) > div:first-child > span,
+#page-shift .card-surface:has(#shiftHistoryList .operations-empty) > div:has(+ #shiftHistoryList) {
+  display: none;
+}
+@media (max-width: 600px) {
+  #shiftCashLogList > div[onclick] {
+    flex-wrap: wrap;
+  }
+  #absenList > div[onclick] {
+    padding-inline: 0;
+    align-items: flex-start;
+  }
+  #absenList > div[onclick] > div:first-child {
+    gap: 8px;
+    align-items: flex-start;
+  }
+  #absenList > div[onclick] p:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #activeShiftStatusText ~ span:has(#activeShiftStartedText) {
+    display: none;
+  }
+  .shift-overview:not(.is-closed) > div:first-child > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .shift-overview:not(.is-closed) #activeShiftStatusText ~ span:has(#activeShiftStartedText) {
+    display: flex;
+    font-size: 12px;
+  }
+}
+#absenList > div[onclick],
+#shiftCashLogList > div[onclick],
+#shiftHistoryList > div[onclick] {
+  border-radius: 0;
+}
+#absenList > div[onclick] p:first-child span {
+  margin-left: 4px;
+  font-size: 12px;
+}
+#absenList > div[onclick] p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+#absenList > div[onclick] p:last-child span {
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  #page-absen .attendance-metrics {
+    gap: 0;
+    background: white;
+    border: 1px solid #e0e7ef;
+    border-radius: 15px;
+    padding: 11px 0;
+  }
+  .attendance-metrics > div.card-surface {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0 4px;
+    text-align: center;
+  }
+  .attendance-metrics > div.card-surface + div {
+    border-left: 1px solid #e4ebf3;
+  }
+  .attendance-metrics p:first-child {
+    display: block;
+    font-size: 11px;
+  }
+  .attendance-metrics i {
+    display: none;
+  }
+  .attendance-metrics p + p {
+    font-size: 19px;
+    margin-top: 2px;
+  }
+  .attendance-metrics p + p span {
+    font-size: 11px;
+  }
+  #page-absen > .card-surface,
+  #page-shift > .card-surface:not(.shift-overview) {
+    padding: 12px;
+  }
+  #page-absen h2,
+  #page-shift h2 {
+    font-size: 14px;
+  }
+  .attendance-tools {
+    gap: 5px;
+  }
+  .attendance-tools > div:last-child {
+    gap: 4px;
+  }
+  .attendance-tools [data-dropdown] {
+    width: 106px;
+  }
+  .attendance-tools button {
+    padding-inline: 7px;
+  }
+  #absenList > div[onclick],
+  #shiftHistoryList > div[onclick] {
+    padding: 9px 0;
+    position: relative;
+    min-height: 52px;
+  }
+  #absenList > div[onclick] > div:first-child {
+    width: 100%;
+  }
+  #absenList > div[onclick] > div:first-child > div:first-child {
+    display: none;
+  }
+  #absenList > div[onclick] > div:last-child {
+    position: absolute;
+    right: 0;
+    top: 9px;
+    gap: 4px;
+  }
+  #absenList > div[onclick] p:first-child {
+    white-space: nowrap;
+    padding-right: 84px;
+  }
+  #absenList > div[onclick] p:first-child span {
+    font-size: 11px;
+  }
+  #absenList > div[onclick] p:last-child {
+    font-variant-numeric: tabular-nums;
+    gap: 0 14px;
+  }
+  .shift-record {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 12px;
+  }
+  .shift-record > div:first-child {
+    grid-column: 1/-1;
+    padding-right: 72px;
+  }
+  .shift-record > div:nth-child(2) > span:last-child {
+    position: absolute;
+    top: 9px;
+    right: 0;
+  }
+  .shift-record > div:nth-child(4) {
+    justify-content: flex-end;
+  }
+  #page-shift .card-surface:has(#shiftHistoryList) > div:first-child p {
+    display: none;
+  }
+  #shiftDateFilter {
+    max-width: 134px;
+    padding-inline: 6px;
+  }
+  #page-shift .operations-empty,
+  #page-absen .operations-empty {
+    padding: 18px 4px;
+  }
+}

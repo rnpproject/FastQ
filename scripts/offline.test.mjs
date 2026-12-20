@@ -68,6 +68,7 @@ async function createClearRuntime(savedState, { online = false, fetchImpl } = {}
   const context = {
     AbortController,
     AbortSignal,
+    URLSearchParams,
     TextEncoder,
     setTimeout: () => 1,
     clearTimeout() {},
@@ -2124,4 +2125,170 @@ test('outlet switch reuses authorized choices and ignores late sales from the pr
   assert.equal(salesRequests, 2);
   assert.ok(!operations.includes('/api/health/live'));
   assert.equal(operations.filter((path) => path === '/api/auth/outlet').length, 1);
+});
+
+test('transfer form preserves IDs across sync and clears unavailable choices without substituting other stock', () => {
+  const nodes = new Map();
+  function node(id) {
+    if (!nodes.has(id))
+      nodes.set(id, {
+        value: '',
+        dataset: {},
+        classList: { toggle() {} },
+        append() {},
+        replaceChildren(...rows) {
+          this.rows = rows;
+        },
+        querySelector(selector) {
+          return node(id + selector);
+        },
+      });
+    return nodes.get(id);
+  }
+  const context = {
+    document: { getElementById: node, querySelector: node, createElement: () => node(Symbol()) },
+    setGroupedNumberValue: (input, value) => (input.value = String(value)),
+    trendSeries: null,
+    activeTopProductIndex: -1,
+    saleDetailVersion: 0,
+    reportPageVersion: 0,
+    stockHistoryRows: [],
+    stockHistoryProductId: '',
+    currentPage: 'outlet',
+  };
+  const block = (start, end) =>
+    posPageSource.slice(
+      posPageSource.indexOf(start),
+      posPageSource.indexOf(end, posPageSource.indexOf(start)),
+    );
+  runInNewContext(
+    block('const optionVersions =', 'async function loadOwnerOutlets') +
+      block('function transferOption(', 'function renderOutletPage('),
+    context,
+  );
+  const data = {
+    user: { id: 'staff' },
+    outletId: 'a',
+    outlets: ['a', 'b', 'c'].map((id) => ({ id, name: id })),
+    products: ['p', 'q'].map((id) => ({ id, name: 'Kopi', sku: id, stock: 5 })),
+  };
+  context.renderTransferForm(data);
+  node('transferTo').value = 'c';
+  node('transferProduct').value = 'q';
+  node('transferNote').value = 'Pagi';
+  node('transferQty').value = '4';
+  node('transferProductSearch').value = 'Kop';
+  data.outlets.reverse();
+  data.products.reverse();
+  data.products[0].name = 'Kopi baru';
+  data.outlets[0].name = 'Cabang baru';
+  context.renderTransferForm(data);
+  const options = node('transferProductOptions').rows;
+  context.renderTransferForm(data);
+  assert.equal(node('transferProductOptions').rows, options);
+  assert.equal(node('transferTo').value, 'c');
+  assert.equal(node('[data-dropdown="transferTo"][data-dd-label]').textContent, 'Cabang baru');
+  assert.equal(node('transferProduct').value, 'q');
+  assert.equal(node('transferNote').value, 'Pagi');
+  assert.equal(node('transferProductSearch').value, 'Kop');
+  assert.equal(node('transferQty').value, '4');
+  data.outlets.shift();
+  data.products.shift();
+  context.renderTransferForm(data);
+  assert.equal(node('transferTo').value, '');
+  assert.equal(node('transferProduct').value, '');
+  assert.equal(node('transferQty').value, '4');
+  context.renderTransferForm({ ...data, outletId: 'b' });
+  assert.equal(node('transferFrom').value, 'b');
+  assert.equal(node('transferNote').value, '');
+  assert.equal(node('transferQty').value, '1');
+});
+
+test('transfer is cancelled when the active outlet changes during the health check', async () => {
+  const savedState = {
+    ...pendingClearState(),
+    activeOutlet: 'a',
+    outlets: [{ id: 'a' }, { id: 'b' }],
+    products: [{ id: 'p', stock: 5, stockByOutlet: { a: 5, b: 0 } }],
+    settings: { serverSession: { user: { id: 'admin', role: 'Admin', outletId: 'a' } } },
+  };
+  const { runtime, operations } = await createClearRuntime(savedState, {
+    online: true,
+    fetchImpl: async () => {
+      runtime.state.activeOutlet = 'b';
+      return { ok: true, json: async () => ({}) };
+    },
+  });
+  await runtime.transferStockBetweenOutlets({ from: 'a', to: 'b', productId: 'p', qty: 2 });
+  assert.deepEqual(operations, ['/api/health/live']);
+  assert.equal(runtime.state.products[0].stockByOutlet.a, 5);
+  assert.equal(runtime.state.transfers.length, 0);
+});
+
+test('an older response cannot overwrite the newer outlet list', async () => {
+  const pending = [];
+  const { runtime } = await createClearRuntime(
+    {
+      ...pendingClearState(),
+      settings: { serverSession: { user: { id: 'admin', role: 'Admin', outletId: 'a' } } },
+    },
+    {
+      online: true,
+      fetchImpl: () =>
+        new Promise((resolve) =>
+          pending.push((id) => resolve({ ok: true, json: async () => ({ outlets: [{ id }] }) })),
+        ),
+    },
+  );
+  const first = runtime.getAccessibleOutlets();
+  const second = runtime.getAccessibleOutlets();
+  await Promise.resolve();
+  pending[1]('new');
+  await second;
+  pending[0]('old');
+  await first;
+  assert.equal(runtime.state.outlets[0].id, 'new');
+});
+
+test('a newer stock history filter wins even when a cancelled request responds late', async () => {
+  const pending = [];
+  const { runtime } = await createClearRuntime(pendingClearState(), {
+    online: true,
+    fetchImpl: (url) =>
+      new Promise((resolve) =>
+        pending.push(() =>
+          resolve({
+            ok: true,
+            json: async () => ({
+              movements: [{ kind: new URL(url, 'http://localhost').searchParams.get('kind') }],
+              hasMore: false,
+            }),
+          }),
+        ),
+      ),
+  });
+  const first = runtime.loadStockHistory({ kind: 'Penjualan' });
+  const second = runtime.loadStockHistory({ kind: 'Transfer' });
+  await Promise.resolve();
+  pending[1]();
+  assert.equal((await second).movements[0].kind, 'Transfer');
+  pending[0]();
+  assert.equal(await first, null);
+});
+
+test('cash approval targets the selected movement after a sync changes row order', async () => {
+  const { runtime } = await createClearRuntime({
+    ...pendingClearState(),
+    cashMovements: [{ id: 'old', outletId: 'outlet-a', approvalStatus: 'pending' }],
+  });
+  runtime.state.cashMovements.unshift({
+    id: 'new',
+    outletId: 'outlet-a',
+    approvalStatus: 'pending',
+  });
+  runtime.decideCashApproval('old', 'approve');
+  runtime.decideCashApproval('old', 'reject');
+  assert.equal(runtime.state.cashMovements[0].approvalStatus, 'pending');
+  assert.equal(runtime.state.cashMovements[1].approvalStatus, 'approved');
+  assert.equal(runtime.state.syncOutbox.filter((e) => e.type === 'cash.approval').length, 1);
 });

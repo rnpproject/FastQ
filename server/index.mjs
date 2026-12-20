@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { normalizeIdentity } from './auth-identity.mjs';
 import { createAuthSecurity } from './auth-security.mjs';
 import { checkDatabaseReadiness, REQUIRED_SCHEMA_VERSION } from './database-policy.mjs';
+import { createAdminRouter } from './platform-auth.mjs';
+import { createPlatformHandler, checkRegistration } from './platform-handler.mjs';
 import { createDashboardHandler } from './dashboard-handler.mjs';
 import { createAccessibleOutletsHandler } from './accessible-outlets-handler.mjs';
 import { postgresConnectionTlsStatus, postgresSslFromEnv } from './postgres-config.mjs';
@@ -845,6 +847,7 @@ async function accountRequest(req, res, pathname) {
     input.passwordSalt = randomBytes(16).toString('hex');
     input.passwordHash = await pbkdf2(input.password, input.passwordSalt);
     if (registering) {
+      await checkRegistration(client);
       if (
         typeof input.storeName !== 'string' ||
         !input.storeName.trim() ||
@@ -1129,6 +1132,12 @@ async function printLan(req, res) {
   }
 }
 
+const platform = createAdminRouter({
+  pool,
+  json,
+  readJson,
+  platform: createPlatformHandler({ pool, json, readJson, isUuid }),
+});
 const ownerDashboard = createDashboardHandler({ pool, activeSession, json });
 const accessibleOutlets = createAccessibleOutletsHandler({ pool, activeSession, json });
 const salesHistory = createSalesHandler({ pool, activeSession, json, isUuid });
@@ -1232,6 +1241,8 @@ createServer(async (req, res) => {
       );
       return json(res, 200, { users: result.rows });
     }
+    if (url.pathname === '/api/platform' || url.pathname.startsWith('/api/platform/'))
+      return await platform(req, res, url);
     if (url.pathname === '/api/dashboard' && req.method === 'GET')
       return await ownerDashboard(req, res, url);
     if (url.pathname === '/api/sales' && req.method === 'GET')

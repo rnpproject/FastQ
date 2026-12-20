@@ -163,7 +163,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     switchingOutlet = false,
     outletEpoch = 0,
     salesHasMore = false,
-    stockHistoryLoading = false,
+    stockHistoryRequest = null,
     stockHistoryPageCursors = [null],
     stockHistoryPage = 0,
     stockHistoryNextCursor = null,
@@ -213,6 +213,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       if (error.status === 401) setPendingServerLogout(false);
     }
   }
+  // Updating the sync status also publishes the new snapshot to the UI.
   function persistState() {
     state.settings.cartDraft = cart.map((item) => ({ ...item }));
     state.settings.cartDiscountDraft = cartDiscount ? { ...cartDiscount } : null;
@@ -283,6 +284,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
   }
   async function clearSession(clearData = false) {
     outletCache = null;
+    outletListVersion++;
     outletEpoch++;
     session = null;
     delete state.settings.serverSession;
@@ -299,8 +301,8 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       cart = [];
       cartDiscount = null;
       salesHasMore = false;
+      publishStateChange();
     } else persistState();
-    publishStateChange();
   }
   function getStateSnapshot() {
     return {
@@ -926,7 +928,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       };
     }
     persistState();
-    publishStateChange();
     return result.profile;
   }
   async function saveProfile(input) {
@@ -1221,7 +1222,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     cartDiscount = null;
     recordAuditEntry('Transaksi ditahan', state.holds.at(-1).name);
     persistState();
-    publishStateChange();
   }
   function resumeHeldSale(id) {
     const item = state.holds.find((x) => x.id === id);
@@ -1230,7 +1230,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     cart = item.items.map((x) => ({ ...x }));
     cartDiscount = item.discount || null;
     persistState();
-    publishStateChange();
   }
   async function checkout({ method = 'Tunai', received = 0 } = {}) {
     if (!roleEventTypes[getCurrentRole()]?.has('sale.upsert'))
@@ -1341,7 +1340,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     p.favorite = !p.favorite;
     enqueueSyncEvent('product.favorite', { productId: p.id, favorite: p.favorite });
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   function saveProduct(data, id = null) {
@@ -1412,7 +1410,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     }
     recordAuditEntry(existing ? 'Produk diperbarui' : 'Produk ditambahkan', productData.sku);
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   async function importProducts(rows, { onProgress } = {}) {
@@ -1662,7 +1659,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     });
     recordAuditEntry('Stok diperbarui', `${p.sku}: ${before} → ${after}`);
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   function openCashShift(amount, shiftName = 'Shift') {
@@ -1690,7 +1686,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     enqueueSyncEvent('shift.upsert', shift);
     recordAuditEntry('Shift dibuka', String(amount));
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   function calculateExpectedCash() {
@@ -1727,7 +1722,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     enqueueSyncEvent('shift.upsert', closed);
     recordAuditEntry('Shift ditutup', `Selisih ${closed.difference}`);
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   function recordCashMovement(type, amount, reason) {
@@ -1755,11 +1749,12 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     enqueueSyncEvent('cash.upsert', movement);
     recordAuditEntry(type === 'in' ? 'Kas masuk' : 'Kas keluar', `${amount}, ${reason}`);
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
-  function decideCashApproval(index, action) {
-    const movement = state.cashMovements[index];
+  function decideCashApproval(movementId, action) {
+    const movement = state.cashMovements.find((m) => m.id === movementId);
+    if (!movementId || !movement || movement.approvalStatus !== 'pending')
+      return showToast('Permintaan kas tidak lagi menunggu persetujuan.');
     if (!roleEventTypes[getCurrentRole()]?.has('cash.approval') || !movement)
       return showToast('Peran akun ini tidak dapat menyetujui kas keluar.');
     movement.approvalStatus = action === 'approve' ? 'approved' : 'rejected';
@@ -1780,7 +1775,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       movement.reason,
     );
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   function decideDiscountRequest(requestId, action) {
@@ -1809,7 +1803,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       request.saleNumber || request.saleId || request.id,
     );
     persistState();
-    publishStateChange();
     void synchronizeState();
     return true;
   }
@@ -1823,8 +1816,10 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
   }) {
     if (!roleEventTypes[getCurrentRole()]?.has('transfer.upsert'))
       return showToast('Peran akun ini tidak dapat mentransfer stok.');
-    const src = state.outlets.find((x) => x.id === from || x.name === from)?.id || from,
-      dst = state.outlets.find((x) => x.id === to || x.name === to)?.id || to;
+    const userId = session?.user?.id;
+    const epoch = outletEpoch;
+    const src = state.outlets.find((o) => String(o.id) === String(from))?.id;
+    const dst = state.outlets.find((o) => String(o.id) === String(to))?.id;
     if (!state.outlets.some((outlet) => outlet.id === src))
       return showToast('Outlet sumber tidak tersedia. Sinkronkan data outlet lalu coba lagi.');
     if (!state.outlets.some((outlet) => outlet.id === dst))
@@ -1843,12 +1838,22 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       );
     if (!navigator.onLine)
       return showToast('Koneksi terputus sebelum transfer dibuat. Tidak ada perubahan.');
+    if (
+      switchingOutlet ||
+      epoch !== outletEpoch ||
+      session?.user?.id !== userId ||
+      getActiveOutletId() !== src ||
+      !roleEventTypes[getCurrentRole()]?.has('transfer.upsert') ||
+      ![src, dst].every((id) => state.outlets.some((o) => o.id === id))
+    )
+      return showToast('Toko atau akses berubah. Periksa kembali transfer stok.');
     const pid = String(productId || productValue || '').split(':')[0],
       variantId = String(productId || productValue || '').split(':')[1] || null,
-      p = findProductById(pid),
+      p = productId ? state.products.find((item) => String(item.id) === pid) : findProductById(pid),
       v = variantId ? p?.variants?.find((x) => x.id === variantId) : null;
-    qty = Math.floor(Number(qty));
-    if (!p || qty < 1) return showToast('Produk dan jumlah transfer tidak valid.');
+    qty = Number(qty);
+    if (!p || (variantId && !v) || !Number.isSafeInteger(qty) || qty < 1)
+      return showToast('Produk dan jumlah transfer tidak valid.');
     const source = v || p;
     source.stockByOutlet ||= {};
     if (source.stockByOutlet[src] == null) {
@@ -1895,7 +1900,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     enqueueSyncEvent('transfer.upsert', entry, src);
     recordAuditEntry('Transfer stok', `${p.name}: ${qty}`);
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   async function setActiveOutlet(id, outletDetails = null) {
@@ -1995,7 +1999,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     enqueueSyncEvent('attendance.upsert', entry);
     recordAuditEntry(direction === 'in' ? 'Absensi masuk' : 'Absensi pulang', getCurrentUserName());
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   function refundSale(saleId, form = {}) {
@@ -2055,7 +2058,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     enqueueSyncEvent('sale.upsert', sale, sale.outletId);
     recordAuditEntry('Transaksi refund', `${sale.number}: ${form.reason}`);
     persistState();
-    publishStateChange();
     void synchronizeState();
   }
   function settleSaleReceivable(saleId, { amount, method = 'Tunai', reference = '' } = {}) {
@@ -2106,7 +2108,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     );
     recordAuditEntry('Pembayaran piutang', `${sale.number}: ${amount} (${method})`);
     persistState();
-    publishStateChange();
     void synchronizeState();
     return sale;
   }
@@ -2243,7 +2244,9 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
   async function loadStockHistory(filters = {}, reset = true, direction = 'next') {
     if (!['Pemilik', 'Admin', 'Manajer'].includes(getCurrentRole()))
       throw new Error('Peran akun ini tidak dapat melihat riwayat stok.');
-    if (stockHistoryLoading) return null;
+    if (switchingOutlet || (stockHistoryRequest && !reset)) return null;
+    const previousPage = stockHistoryPage;
+    const epoch = outletEpoch;
     if (reset) {
       stockHistoryFilters = { ...filters };
       stockHistoryPageCursors = [null];
@@ -2257,7 +2260,10 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       if (!stockHistoryHasMore) return null;
       stockHistoryPage += 1;
     }
-    stockHistoryLoading = true;
+    const request = new AbortController();
+    stockHistoryRequest?.abort();
+    stockHistoryRequest = request;
+    const stale = () => stockHistoryRequest !== request || epoch !== outletEpoch;
     try {
       if (navigator.onLine && session) {
         const params = new URLSearchParams({ limit: '10' });
@@ -2269,7 +2275,13 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
           params.set('before', cursor.before);
           params.set('beforeId', cursor.beforeId);
         }
-        const result = await sendApiRequest(`/api/stock-movements?${params}`);
+        const result = await sendApiRequest(
+          `/api/stock-movements?${params}`,
+          'GET',
+          null,
+          request.signal,
+        );
+        if (stale()) return null;
         stockHistoryNextCursor = result.next || null;
         if (stockHistoryNextCursor)
           stockHistoryPageCursors[stockHistoryPage + 1] = stockHistoryNextCursor;
@@ -2319,15 +2331,21 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
         page: stockHistoryPage + 1,
         offline: true,
       };
+    } catch (error) {
+      if (stale()) return null;
+      if (!reset) stockHistoryPage = previousPage;
+      throw error;
     } finally {
-      stockHistoryLoading = false;
+      if (stockHistoryRequest === request) stockHistoryRequest = null;
     }
   }
   async function loadSaleDetails(id) {
+    const epoch = outletEpoch;
     let sale = state.sales.find((item) => item.id === id || item.number === id);
     if (navigator.onLine && session) {
       try {
         const result = await sendApiRequest(`/api/sales?id=${encodeURIComponent(sale?.id || id)}`);
+        if (epoch !== outletEpoch) throw new Error('Outlet berubah.');
         const remote = result.sales?.[0];
         if (remote) {
           const normalized = normalizeServerSale(remote);
@@ -2337,12 +2355,12 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
           sale = normalized;
           persistState();
           await flushPendingWrites();
-          publishStateChange();
         }
       } catch (error) {
         if (error.status === 401) throw error;
       }
     }
+    if (epoch !== outletEpoch) throw new Error('Outlet berubah.');
     if (!sale) return null;
     const itemDiscount = sale.items.reduce(
       (sum, item) => sum + Number(item.discountAmount || 0),
@@ -2448,6 +2466,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     return sendApiRequest('/api/auth/store-access');
   }
   let outletCache = null;
+  let outletListVersion = 0;
   function getSwitchOptions() {
     if (!session?.user || !navigator.onLine) return Promise.resolve(state.outlets);
     const key = session.user.id + '/' + session.user.role;
@@ -2473,8 +2492,10 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     if (getCurrentRole() !== 'Pemilik')
       throw new Error('Hanya Pemilik yang dapat melihat daftar outlet.');
     const userId = session.user.id;
+    const version = ++outletListVersion;
     const result = await sendApiRequest('/api/auth/stores');
     if (session?.user?.id !== userId) throw new Error('Sesi berubah.');
+    if (version !== outletListVersion) return state.outlets;
     if (!Array.isArray(result.stores))
       throw new Error('Server tidak mengembalikan daftar outlet milik Owner.');
     state.outlets = result.stores.map((outlet) => ({ ...outlet }));
@@ -2486,8 +2507,10 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     if (getCurrentRole() === 'Pemilik')
       throw new Error('Gunakan daftar outlet milik Owner untuk berpindah outlet.');
     const userId = session.user.id;
+    const version = ++outletListVersion;
     const result = await sendApiRequest('/api/auth/outlets');
     if (session?.user?.id !== userId) throw new Error('Sesi berubah.');
+    if (version !== outletListVersion) return state.outlets;
     if (!Array.isArray(result.outlets))
       throw new Error('Server tidak mengembalikan daftar outlet yang dapat diakses.');
     state.outlets = result.outlets.map((outlet) => ({ ...outlet }));
@@ -2506,6 +2529,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       address: normalizedAddress,
     });
     outletCache = null;
+    outletListVersion++;
     const index = state.outlets.findIndex((outlet) => outlet.id === result.store.id);
     if (index >= 0) state.outlets[index] = { ...state.outlets[index], ...result.store };
     else state.outlets.push(result.store);
@@ -2528,12 +2552,12 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       address: normalizedAddress,
     });
     outletCache = null;
+    outletListVersion++;
     const localOutlet = state.outlets.find((outlet) => outlet.id === storeId);
     if (localOutlet) {
       localOutlet.name = result.store.name;
       localOutlet.address = result.store.address;
       persistState();
-      publishStateChange();
     }
     showToast(`Detail outlet "${result.store.name}" berhasil diperbarui.`);
     return result.store;

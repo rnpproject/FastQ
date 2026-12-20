@@ -82,6 +82,11 @@ try {
   await client.query(
     'REVOKE INSERT, UPDATE, DELETE ON TABLE public.schema_migrations FROM pos_app_runtime',
   );
+  await client.query(`
+    REVOKE INSERT, UPDATE, DELETE ON platform_admins FROM pos_app_runtime;
+    GRANT UPDATE(last_totp_step) ON platform_admins TO pos_app_runtime;
+    REVOKE UPDATE, DELETE ON platform_admin_events, platform_actions FROM pos_app_runtime;
+  `);
   await client.query('COMMIT');
 } catch (error) {
   await client.query('ROLLBACK');

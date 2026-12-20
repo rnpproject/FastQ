@@ -247,7 +247,7 @@ function PaginationControls({
           onClick={() => onPageChange(currentPage - 1)}
         >
           <i className="ph-bold ph-caret-left" aria-hidden="true" />
-          <span>Prev</span>
+          <span className="hidden sm:inline">Sebelumnya</span>
         </button>
         <button
           type="button"
@@ -256,7 +256,7 @@ function PaginationControls({
           disabled={currentPage === pageCount}
           onClick={() => onPageChange(currentPage + 1)}
         >
-          <span>Next</span>
+          <span className="hidden sm:inline">Berikutnya</span>
           <i className="ph-bold ph-caret-right" aria-hidden="true" />
         </button>
       </div>
@@ -375,6 +375,17 @@ export default function OwnerDashboard() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [plot, setPlot] = useState<SVGSVGElement | null>(null);
+  const [chartWidth, setChartWidth] = useState(620);
+  useEffect(() => {
+    if (!plot) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (height && width) setChartWidth(Math.max(400, Math.round((width * 250) / height)));
+    });
+    observer.observe(plot);
+    return () => observer.disconnect();
+  }, [plot]);
   const dashboardRequestId = useRef(0);
   const [signingOut, setSigningOut] = useState(false);
   const [previewItem, setPreviewItem] = useState<Preview | null>(null);
@@ -791,12 +802,12 @@ export default function OwnerDashboard() {
   const visibleTrend = data.trend;
   const trendValues = visibleTrend.map((point) => Number(point.value) || 0);
   const maxTrend = Math.max(1, ...trendValues);
-  const chartWidth = 620;
+
   const chartHeight = 250;
   const chartTop = 28;
   const chartBottom = 210;
-  const chartLeft = 68;
-  const chartRight = 604;
+  const chartLeft = 86;
+  const chartRight = chartWidth - 20;
   const axisUnit = 10 ** Math.floor(Math.log10(Math.max(maxTrend, 1)));
   const chartStep = Math.ceil(maxTrend / 4 / (axisUnit / 4)) * (axisUnit / 4);
   const chartAxisMax = chartStep * 4;
@@ -881,11 +892,9 @@ export default function OwnerDashboard() {
   const renderBreakdown = (key: DashboardListKey, title: string, rows: BreakdownRow[]) => {
     const page = getPage(key, rows);
     return (
-      <div className="flex flex-col justify-between p-4 sm:p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+      <div className="owner-ranking">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 pb-2.5 border-b border-slate-200">
-            {title}
-          </h3>
+          <h3 className="text-sm font-bold">{title}</h3>
           {rows.length ? (
             <ul className="divide-y divide-slate-200">
               {page.items.map((row) => (
@@ -914,7 +923,12 @@ export default function OwnerDashboard() {
 
   const getStatusTextStyle = (status: string) => {
     const normalized = status.toLowerCase();
-    if (normalized === 'selesai' || normalized === 'paid' || normalized === 'completed') {
+    if (
+      normalized === 'lunas' ||
+      normalized === 'selesai' ||
+      normalized === 'paid' ||
+      normalized === 'completed'
+    ) {
       return 'text-emerald-700 font-medium';
     }
     if (normalized === 'piutang' || normalized === 'unpaid' || normalized === 'pending') {
@@ -1376,13 +1390,10 @@ export default function OwnerDashboard() {
         </section>
 
         {/* Daily Revenue Trend Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="owner-insights grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <section className="lg:col-span-7 flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="trend-heading flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700">
-                  Performa harian
-                </p>
                 <h2 className="mt-0.5 whitespace-nowrap text-base font-extrabold text-ink">
                   Tren penjualan
                 </h2>
@@ -1433,6 +1444,7 @@ export default function OwnerDashboard() {
               )}
               <svg
                 className="h-full w-full"
+                ref={setPlot}
                 viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                 preserveAspectRatio="xMidYMid meet"
                 role="img"
@@ -1447,7 +1459,8 @@ export default function OwnerDashboard() {
                 {chartTicks.map((tick) => (
                   <g key={tick.y}>
                     <text
-                      x="8"
+                      x={chartLeft - 10}
+                      textAnchor="end"
                       y={tick.y + 4}
                       fill="#8191aa"
                       fontSize="11"
@@ -1596,9 +1609,6 @@ export default function OwnerDashboard() {
           <section className="lg:col-span-5 flex h-[380px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700">
-                  Ringkasan
-                </p>
                 <h2 className="mt-1 text-sm sm:text-base font-semibold text-slate-900">
                   Produk terlaris
                 </h2>
@@ -1679,14 +1689,10 @@ export default function OwnerDashboard() {
           </section>
         </div>
 
-        {/* Period Summary & Recent Transactions */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <section className="lg:col-span-5 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="whitespace-nowrap text-sm font-extrabold text-ink">Ringkasan periode</h2>
+        <section className="owner-breakdown" aria-label="Rincian penjualan">
+          <div className="owner-ranking">
+            <h2>Hari penjualan tertinggi</h2>
             <div>
-              <p className="mb-2 whitespace-nowrap text-[11px] font-bold text-slate-500">
-                Tanggal penjualan tertinggi
-              </p>
               {topTrendDays.length ? (
                 <ol className="space-y-1.5 tabular-nums">
                   {topTrendDays.map((day, index) => (
@@ -1725,97 +1731,103 @@ export default function OwnerDashboard() {
                 </p>
               )}
             </div>
-          </section>
-
-          {/* Recent Transactions Card */}
-          <section className="lg:col-span-7 p-3 sm:p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-1">
-            <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
-              <h2 className="text-sm font-semibold text-slate-900">Transaksi terbaru</h2>
-              <span className="hidden sm:inline text-[11px] text-slate-500">
-                Pilih baris untuk rincian
-              </span>
-            </div>
-
-            <div className="w-full">
-              <table className="w-full table-fixed text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-300 text-xs font-semibold text-slate-600">
-                    <th className="w-[48%] sm:w-[24%] py-2 pr-2">Transaksi</th>
-                    <th className="hidden sm:table-cell sm:w-[20%] py-2 px-2">Waktu</th>
-                    <th className="hidden md:table-cell md:w-[18%] py-2 px-2">Kasir</th>
-                    <th className="w-[19%] sm:w-[14%] py-2 px-1 sm:px-2">Status</th>
-                    <th className="w-[33%] sm:w-[24%] py-2 pl-1 sm:pl-2 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 text-sm">
-                  {salesPage.items.map((sale) => (
-                    <tr
-                      key={sale.sale_number}
-                      onClick={() => openSalePreview(sale)}
-                      className="hover:bg-slate-50 active:bg-slate-100 cursor-pointer transition-colors"
-                    >
-                      <td className="py-2.5 pr-2 align-top sm:align-middle overflow-hidden">
-                        <div
-                          className="max-w-full truncate font-medium text-slate-900 tabular-nums text-xs sm:text-sm"
-                          title={sale.sale_number}
-                        >
-                          {sale.sale_number}
-                        </div>
-                        <div className="text-[11px] text-slate-500 sm:hidden mt-0.5 truncate">
-                          {new Date(sale.occurred_at).toLocaleTimeString('id-ID', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}{' '}
-                          - {sale.cashier_name}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-2 text-slate-600 whitespace-nowrap tabular-nums hidden sm:table-cell">
-                        {new Date(sale.occurred_at).toLocaleString('id-ID', {
-                          day: '2-digit',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </td>
-                      <td
-                        className="py-2.5 px-2 text-slate-700 whitespace-nowrap truncate hidden md:table-cell"
-                        title={sale.cashier_name}
-                      >
-                        {sale.cashier_name}
-                      </td>
-                      <td className="py-2.5 px-1 sm:px-2 whitespace-nowrap align-top sm:align-middle">
-                        <span
-                          className={`text-[11px] sm:text-xs ${getStatusTextStyle(sale.status)}`}
-                        >
-                          {sale.status}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pl-1 sm:pl-2 font-semibold text-slate-900 text-right whitespace-nowrap tabular-nums text-xs sm:text-sm align-top sm:align-middle">
-                        {formatRupiah(sale.total_rupiah)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!data.sales.length && (
-                <p className="text-sm text-slate-400 py-4">Belum ada transaksi pada periode ini.</p>
-              )}
-            </div>
-            {salesPage.pagination}
-          </section>
-        </div>
-
-        {/* Low Stock Card */}
-        <section className="p-3 sm:p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-1">
+          </div>
+          {renderBreakdown('categories', 'Penjualan per kategori', data.byCategory)}
+          {renderBreakdown('cashiers', 'Penjualan per kasir', data.byCashier)}
+        </section>
+        <section className="owner-ledger owner-sales p-3 sm:p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-1">
           <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
-            <h2 className="text-sm font-semibold text-slate-900">Stok menipis</h2>
-            <span className="hidden sm:inline text-[11px] text-slate-500">
-              Pilih produk untuk detail
-            </span>
+            <h2 className="text-sm font-semibold text-slate-900">Transaksi terbaru</h2>
           </div>
 
           <div className="w-full">
-            <table className="w-full table-fixed text-left border-collapse">
+            <table
+              hidden={!data.sales.length}
+              className="w-full table-fixed text-left border-collapse"
+            >
+              <thead>
+                <tr className="border-b border-slate-300 text-xs font-semibold text-slate-600">
+                  <th className="w-[42%] sm:w-[24%] py-2 pr-2">Transaksi</th>
+                  <th className="hidden sm:table-cell sm:w-[20%] py-2 px-2">Waktu</th>
+                  <th className="hidden md:table-cell md:w-[18%] py-2 px-2">Kasir</th>
+                  <th className="w-[21%] sm:w-[14%] py-2 px-1 sm:px-2">Status</th>
+                  <th className="w-[37%] sm:w-[24%] py-2 pl-1 sm:pl-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-sm">
+                {salesPage.items.map((sale) => (
+                  <tr
+                    key={sale.sale_number}
+                    onClick={() => openSalePreview(sale)}
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') openSalePreview(sale);
+                    }}
+                    className="hover:bg-slate-50 active:bg-slate-100 cursor-pointer transition-colors"
+                  >
+                    <td className="py-2.5 pr-2 align-top sm:align-middle overflow-hidden">
+                      <div
+                        className="max-w-full truncate font-medium text-slate-900 tabular-nums text-xs sm:text-sm"
+                        title={sale.sale_number}
+                      >
+                        <span className="hidden sm:inline">{sale.sale_number}</span>
+                        <span className="sm:hidden">
+                          {sale.sale_number.length > 10
+                            ? '#' + sale.sale_number.slice(-9)
+                            : sale.sale_number}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 sm:hidden mt-0.5 truncate">
+                        {new Date(sale.occurred_at).toLocaleTimeString('id-ID', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}{' '}
+                        - {sale.cashier_name}
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-2 text-slate-600 whitespace-nowrap tabular-nums hidden sm:table-cell">
+                      {new Date(sale.occurred_at).toLocaleString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </td>
+                    <td
+                      className="py-2.5 px-2 text-slate-700 whitespace-nowrap truncate hidden md:table-cell"
+                      title={sale.cashier_name}
+                    >
+                      {sale.cashier_name}
+                    </td>
+                    <td className="py-2.5 px-1 sm:px-2 whitespace-nowrap align-top sm:align-middle">
+                      <span className={`text-[11px] sm:text-xs ${getStatusTextStyle(sale.status)}`}>
+                        {sale.status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 pl-1 sm:pl-2 font-semibold text-slate-900 text-right whitespace-nowrap tabular-nums text-xs sm:text-sm align-top sm:align-middle">
+                      {formatRupiah(sale.total_rupiah)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!data.sales.length && (
+              <p className="text-sm text-slate-400 py-4">Belum ada transaksi pada periode ini.</p>
+            )}
+          </div>
+          {salesPage.pagination}
+        </section>
+
+        <section className="owner-ledger p-3 sm:p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-1">
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
+            <h2 className="text-sm font-semibold text-slate-900">Stok menipis</h2>
+          </div>
+
+          <div className="w-full">
+            <table
+              hidden={!data.lowStock.length}
+              className="w-full table-fixed text-left border-collapse"
+            >
               <thead>
                 <tr className="border-b border-slate-300 text-xs font-semibold text-slate-600">
                   <th className="w-[65%] sm:w-[28%] py-2 pr-2">Produk</th>
@@ -1831,6 +1843,10 @@ export default function OwnerDashboard() {
                   <tr
                     key={product.sku}
                     onClick={() => openLowStockPreview(product)}
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') openLowStockPreview(product);
+                    }}
                     className="hover:bg-slate-50 active:bg-slate-100 cursor-pointer transition-colors"
                   >
                     <td className="py-2.5 pr-2 align-top sm:align-middle overflow-hidden">
@@ -1866,17 +1882,7 @@ export default function OwnerDashboard() {
           </div>
           {lowStockPage.pagination}
         </section>
-
-        {/* Breakdown Lists Grid */}
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-900">Rincian penjualan</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            {renderBreakdown('categories', 'Kategori', data.byCategory)}
-            {renderBreakdown('cashiers', 'Kasir', data.byCashier)}
-          </div>
-        </section>
       </div>
-
       {/* Popup Preview Modal untuk Mobile & Desktop */}
       <DetailPreviewModal preview={previewItem} onClose={() => setPreviewItem(null)} />
     </main>

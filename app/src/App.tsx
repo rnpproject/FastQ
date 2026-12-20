@@ -10,6 +10,7 @@ import {
 import { Capacitor } from '@capacitor/core';
 import './style.css';
 
+const PlatformAdmin = lazy(() => import('./pages/PlatformAdmin'));
 const OwnerDashboard = lazy(() => import('./pages/OwnerDashboard'));
 const MarketingLanding = lazy(() => import('./pages/MarketingLanding'));
 
@@ -155,6 +156,14 @@ export default function App() {
     </main>
   );
   if (!Capacitor.isNativePlatform()) {
+    if (['/admin', '/admin/', '/admin/login', '/admin/login/'].includes(location.pathname))
+      return (
+        <ErrorBoundary>
+          <Suspense fallback={pageLoading}>
+            <PlatformAdmin />
+          </Suspense>
+        </ErrorBoundary>
+      );
     if (location.pathname === '/dashboard') {
       return (
         <ErrorBoundary>

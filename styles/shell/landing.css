@@ -34,25 +34,6 @@ body:has(.dash-login) {
   height: 40px;
 }
 
-/* --- Kartu fitur: radius 20px, border slate-200 ---------------------------- */
-.marketing-page .marketing-features article {
-  border-radius: 20px;
-  border-color: #e2e8f0;
-}
-
-/* --- Nomor fitur "01/02/03": teks polos 13px bold #0754cf, tanpa pill ------- */
-.marketing-page .marketing-features article > span {
-  display: block;
-  width: auto;
-  height: auto;
-  padding: 0;
-  background: transparent;
-  border-radius: 0;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--blue-600);
-}
-
 /* --- Tombol landing + login: radius 12px ------------------------------------ */
 .marketing-page .marketing-login,
 .marketing-page .marketing-actions .primary-action,
@@ -78,9 +59,6 @@ body:has(.dash-login) {
 
 /* --- Mobile ----------------------------------------------------------------- */
 @media (max-width: 760px) {
-  .marketing-page .marketing-features article {
-    padding: 20px;
-  }
   .dashboard-page .dash-login {
     padding: 24px 20px;
   }
@@ -93,12 +71,6 @@ body:has(.dash-login) {
   }
   .dashboard-page .dash-login .primary-action {
     min-height: 52px;
-  }
-}
-@media (max-width: 480px) {
-  /* pangkas 4px celah hero -> fitur di HP */
-  .marketing-page .marketing-features {
-    padding-top: 4px;
   }
 }
 

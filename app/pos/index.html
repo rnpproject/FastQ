@@ -1197,7 +1197,7 @@
 
           <!-- Shift Aktif Card -->
           <div
-            class="card-surface overflow-hidden rounded-2xl border border-slate-300/80 tabular-nums"
+            class="shift-overview card-surface overflow-hidden rounded-2xl border border-slate-300/80 tabular-nums"
           >
             <div
               class="flex min-h-[44px] items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/40 px-4 py-1.5 sm:px-5"
@@ -1226,7 +1226,10 @@
               </button>
             </div>
 
-            <div class="px-4 py-3 sm:px-5">
+            <p class="shift-instructions">
+              Buka shift dan masukkan modal awal untuk mulai mencatat kas.
+            </p>
+            <div class="shift-balances px-4 py-3 sm:px-5">
               <div class="pb-3">
                 <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
                   Kas diharapkan
@@ -1238,13 +1241,13 @@
                   Rp 0
                 </p>
                 <p class="mt-0.5 text-[11px] leading-4 text-slate-500">
-                  Total saldo tunai yang seharusnya tersedia di laci kasir.
+                  Saldo tunai yang seharusnya ada di laci.
                 </p>
               </div>
 
               <div class="grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 sm:gap-0">
                 <div class="min-w-0 sm:pr-6">
-                  <p class="text-xs text-slate-500">Kas ditetapkan (Modal awal)</p>
+                  <p class="text-xs text-slate-500">Modal awal</p>
                   <p
                     id="shiftOpeningText"
                     class="mt-0.5 text-base font-bold text-ink whitespace-nowrap tabular-nums sm:text-lg"
@@ -1288,9 +1291,9 @@
               <button
                 id="btnCashLogPrev"
                 onclick="changeCashLogPage(-1)"
-                class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
               >
-                ‹ Prev
+                Sebelumnya
               </button>
               <span
                 id="cashLogPageInfo"
@@ -1300,9 +1303,9 @@
               <button
                 id="btnCashLogNext"
                 onclick="changeCashLogPage(1)"
-                class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
               >
-                Next ›
+                Berikutnya
               </button>
             </div>
           </div>
@@ -1319,6 +1322,7 @@
               <div class="flex items-center gap-2 shrink-0">
                 <input
                   id="shiftDateFilter"
+                  aria-label="Tanggal riwayat shift"
                   type="date"
                   onchange="
                     shiftHistoryPage = 1;
@@ -1356,9 +1360,9 @@
               <button
                 id="btnShiftHistPrev"
                 onclick="changeShiftHistoryPage(-1)"
-                class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
               >
-                ‹ Prev
+                Sebelumnya
               </button>
               <span
                 id="shiftHistPageInfo"
@@ -1368,9 +1372,9 @@
               <button
                 id="btnShiftHistNext"
                 onclick="changeShiftHistoryPage(1)"
-                class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
               >
-                Next ›
+                Berikutnya
               </button>
             </div>
           </div>
@@ -1419,10 +1423,10 @@
           </div>
 
           <!-- Attendance Summary KPIs -->
-          <div class="grid grid-cols-3 gap-2.5 lg:gap-3 tabular-nums">
+          <div class="attendance-metrics grid grid-cols-3 gap-2.5 lg:gap-3 tabular-nums">
             <div class="card-surface rounded-2xl p-3.5 min-w-0">
               <p class="text-[11px] font-medium text-slate-500 truncate whitespace-nowrap">
-                Hadir hari ini
+                <i aria-hidden="true" class="ph ph-users"></i>Hadir hari ini
               </p>
               <p
                 id="absenPresentCount"
@@ -1433,7 +1437,7 @@
             </div>
             <div class="card-surface rounded-2xl p-3.5 min-w-0">
               <p class="text-[11px] font-medium text-slate-500 truncate whitespace-nowrap">
-                Bertugas
+                <i aria-hidden="true" class="ph ph-clock"></i>Bertugas
               </p>
               <p
                 id="absenActiveCount"
@@ -1444,7 +1448,7 @@
             </div>
             <div class="card-surface rounded-2xl p-3.5 min-w-0">
               <p class="text-[11px] font-medium text-slate-500 truncate whitespace-nowrap">
-                Rekap harian
+                <i aria-hidden="true" class="ph ph-calendar-check"></i>Total catatan
               </p>
               <p
                 id="absenTotalLogs"
@@ -1457,14 +1461,11 @@
 
           <!-- Attendance History Card with Filter & Prev/Next -->
           <div class="card-surface rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="attendance-tools flex items-center justify-between gap-2 pb-1">
               <div class="min-w-0">
                 <h2 class="text-sm font-extrabold text-ink truncate whitespace-nowrap">
-                  Riwayat Kehadiran
+                  Riwayat kehadiran
                 </h2>
-                <p class="text-[11px] text-slate-400 truncate whitespace-nowrap">
-                  Klik baris untuk detail kehadiran
-                </p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
@@ -1524,9 +1525,9 @@
               <button
                 id="btnAbsenPrev"
                 onclick="changeAttendancePage(-1)"
-                class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
               >
-                ‹ Prev
+                Sebelumnya
               </button>
               <span
                 id="absenPageInfo"
@@ -1536,9 +1537,9 @@
               <button
                 id="btnAbsenNext"
                 onclick="changeAttendancePage(1)"
-                class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
+                class="px-2 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
               >
-                Next ›
+                Berikutnya
               </button>
             </div>
           </div>
@@ -1581,13 +1582,13 @@
                     >Dari outlet aktif</label
                   >
                   <div class="relative" data-dropdown="transferFrom">
-                    <input type="hidden" id="transferFrom" value="Rnp Store" />
+                    <input type="hidden" id="transferFrom" value="" />
                     <button
                       type="button"
                       onclick="toggleCustomDropdown('transferFrom')"
                       class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/70 text-xs sm:text-[13px] font-medium text-ink focus:border-accent focus:outline-none transition-colors"
                     >
-                      <span data-dd-label class="truncate whitespace-nowrap">Rnp Store</span>
+                      <span data-dd-label class="truncate whitespace-nowrap">Pilih outlet</span>
                       <i
                         data-dd-caret
                         class="ph ph-caret-down text-slate-400 text-xs shrink-0 transition-transform duration-150"
@@ -1596,31 +1597,7 @@
                     <div
                       data-dd-menu
                       class="hidden absolute left-0 right-0 mt-1.5 z-40 bg-white rounded-xl border border-slate-200/90 shadow-lg py-1 max-h-56 overflow-y-auto product-scroll"
-                    >
-                      <button
-                        type="button"
-                        data-dd-option="Rnp Store"
-                        onclick="selectCustomDropdown('transferFrom', 'Rnp Store', 'Rnp Store')"
-                        class="w-full px-3.5 py-2 text-left text-xs font-bold bg-blue-50/70 text-accent flex items-center justify-between gap-2 whitespace-nowrap"
-                      >
-                        <span class="truncate">Rnp Store</span>
-                        <i data-dd-check class="ph-bold ph-check text-xs text-accent shrink-0"></i>
-                      </button>
-                      <button
-                        type="button"
-                        data-dd-option="Cabang Cibubur"
-                        onclick="
-                          selectCustomDropdown('transferFrom', 'Cabang Cibubur', 'Cabang Cibubur')
-                        "
-                        class="w-full px-3.5 py-2 text-left text-xs font-medium text-ink hover:bg-slate-50 flex items-center justify-between gap-2 whitespace-nowrap"
-                      >
-                        <span class="truncate">Cabang Cibubur</span>
-                        <i
-                          data-dd-check
-                          class="ph-bold ph-check text-xs text-accent shrink-0 hidden"
-                        ></i>
-                      </button>
-                    </div>
+                    ></div>
                   </div>
                 </div>
                 <div>
@@ -1628,13 +1605,13 @@
                     >Ke outlet</label
                   >
                   <div class="relative" data-dropdown="transferTo">
-                    <input type="hidden" id="transferTo" value="Cabang Cibubur" />
+                    <input type="hidden" id="transferTo" value="" />
                     <button
                       type="button"
                       onclick="toggleCustomDropdown('transferTo')"
                       class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/70 text-xs sm:text-[13px] font-medium text-ink focus:border-accent focus:outline-none transition-colors"
                     >
-                      <span data-dd-label class="truncate whitespace-nowrap">Cabang Cibubur</span>
+                      <span data-dd-label class="truncate whitespace-nowrap">Pilih outlet</span>
                       <i
                         data-dd-caret
                         class="ph ph-caret-down text-slate-400 text-xs shrink-0 transition-transform duration-150"
@@ -1643,31 +1620,7 @@
                     <div
                       data-dd-menu
                       class="hidden absolute left-0 right-0 mt-1.5 z-40 bg-white rounded-xl border border-slate-200/90 shadow-lg py-1 max-h-56 overflow-y-auto product-scroll"
-                    >
-                      <button
-                        type="button"
-                        data-dd-option="Cabang Cibubur"
-                        onclick="
-                          selectCustomDropdown('transferTo', 'Cabang Cibubur', 'Cabang Cibubur')
-                        "
-                        class="w-full px-3.5 py-2 text-left text-xs font-bold bg-blue-50/70 text-accent flex items-center justify-between gap-2 whitespace-nowrap"
-                      >
-                        <span class="truncate">Cabang Cibubur</span>
-                        <i data-dd-check class="ph-bold ph-check text-xs text-accent shrink-0"></i>
-                      </button>
-                      <button
-                        type="button"
-                        data-dd-option="Rnp Store"
-                        onclick="selectCustomDropdown('transferTo', 'Rnp Store', 'Rnp Store')"
-                        class="w-full px-3.5 py-2 text-left text-xs font-medium text-ink hover:bg-slate-50 flex items-center justify-between gap-2 whitespace-nowrap"
-                      >
-                        <span class="truncate">Rnp Store</span>
-                        <i
-                          data-dd-check
-                          class="ph-bold ph-check text-xs text-accent shrink-0 hidden"
-                        ></i>
-                      </button>
-                    </div>
+                    ></div>
                   </div>
                 </div>
                 <div>
@@ -1724,10 +1677,10 @@
                   <input
                     id="transferQty"
                     type="text"
-                    inputmode="decimal"
+                    inputmode="numeric"
                     data-number-format
                     min="1"
-                    value="2"
+                    value="1"
                     class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-[13px] font-medium tabular-nums"
                   />
                 </div>
@@ -1744,6 +1697,7 @@
                 />
               </div>
               <button
+                id="submitTransferButton"
                 onclick="submitStockTransfer()"
                 class="px-4 py-2.5 rounded-xl bg-accent hover:bg-blue-700 text-xs font-bold text-white transition-colors whitespace-nowrap"
               >
@@ -3126,6 +3080,8 @@
       let heldCart = null;
       let globalDiscount = 0;
       let currentPage = 'kasir';
+      let saleDetailVersion = 0,
+        reportPageVersion = 0;
       let selectedManagedUserId = null;
       let profileDirty = false;
       let runtimeRefreshFrame = null;
@@ -3175,12 +3131,12 @@
       let transferHistory = [];
 
       let usersList = [];
-      let liveOutlets = [];
+
       let ownerManagedOutlets = null;
       let ownerOutletsRequest = null;
       let ownerManagedOutletsOwnerId = null;
       let ownerOutletsRequestOwnerId = null;
-      let cachedCategoryOptions = '';
+      let cachedCategoryOptions = null;
       let lastAttendanceStaffSignature = '';
 
       // --- UTILITIES ---
@@ -3675,6 +3631,8 @@
       function navigateTo(page) {
         const snapshot = PosRuntime?.getStateSnapshot();
         if (['pengguna', 'outlet'].includes(page) && !canManageUserPage(snapshot)) page = 'kasir';
+        saleDetailVersion++;
+        reportPageVersion++;
         currentPage = page;
         closeAllCustomDropdowns();
         document.body.classList.toggle('viewport-locked', page === 'kasir' || page === 'produk');
@@ -3885,6 +3843,11 @@
           });
       }
 
+      function cancelRuntimeRefresh() {
+        if (runtimeRefreshFrame !== null) cancelAnimationFrame(runtimeRefreshFrame);
+        runtimeRefreshFrame = null;
+        pendingRuntimeData = null;
+      }
       function scheduleRuntimeRefresh(data) {
         pendingRuntimeData = data;
         if (runtimeRefreshFrame !== null) return;
@@ -4650,6 +4613,8 @@
         };
         const message = document.getElementById('stockHistoryMessage');
         const list = document.getElementById('stockHistoryList');
+        stockHistoryRows = [];
+        list?.replaceChildren();
         if (message) message.textContent = 'Memuat riwayat stok...';
         try {
           const result = await runtime.loadStockHistory(filters, true);
@@ -4828,6 +4793,21 @@
       }
 
       function syncCategoryDropdowns() {
+        for (const [id, fallback, label] of [
+          ['kasirCategorySelect', 'Semua', 'Kategori: Semua'],
+          ['produkCategoryFilter', 'all', 'Semua kategori'],
+        ]) {
+          const input = document.getElementById(id);
+          if (
+            !input ||
+            input.value === fallback ||
+            categories.includes(input.value) ||
+            (id === 'kasirCategorySelect' && input.value === 'Favorit')
+          )
+            continue;
+          input.value = fallback;
+          input.parentElement.querySelector('[data-dd-label]').textContent = label;
+        }
         // 1. Kasir Category Menu
         const kasirMenu = document.getElementById('kasirCategoryMenu');
         const kasirVal = document.getElementById('kasirCategorySelect')?.value || 'Semua';
@@ -4873,7 +4853,13 @@
         const formVal =
           document.getElementById('prodFormCategory')?.value || categories[0] || 'Minuman';
         if (formMenu) {
-          const itemsHtml = categories
+          const formOptions =
+            formVal !== '__new__' &&
+            !categories.includes(formVal) &&
+            !document.getElementById('productModal').classList.contains('hidden')
+              ? [...categories, formVal]
+              : categories;
+          const itemsHtml = formOptions
             .map((cat) => {
               const isSel = formVal === cat;
               return `
@@ -4975,6 +4961,7 @@
       }
 
       function renderTopProductsChart(sales) {
+        const selectedName = topSellingProducts[activeTopProductIndex]?.name;
         const unitsByProduct = new Map();
         sales.forEach((sale) =>
           (sale.items || []).forEach((item) => {
@@ -5060,7 +5047,10 @@
           formatCompactUnits(totalTopProductUnits);
         updateTopProductDonut();
         syncTopProductDetails(
-          Math.min(Math.max(0, activeTopProductIndex), topSellingProducts.length - 1),
+          Math.max(
+            0,
+            topSellingProducts.findIndex((p) => p.name === selectedName),
+          ),
         );
       }
       function productShare(product) {
@@ -5150,6 +5140,7 @@
       }
 
       function changeTransactionPage(delta) {
+        const version = ++reportPageVersion;
         const nextPage = Math.max(1, trxPage + delta);
         const requiredRows = nextPage * TRX_PER_PAGE;
         if (
@@ -5159,6 +5150,7 @@
         ) {
           void window.PosRuntime.loadSalesHistory().then((loaded) => {
             if (!loaded) return;
+            if (version !== reportPageVersion) return;
             trxPage = nextPage;
             renderReportsPage();
           });
@@ -5169,6 +5161,7 @@
       }
 
       function handleReportTransactionSearch() {
+        reportPageVersion++;
         const input = document.getElementById('laporanTrxSearch');
         const clearBtn = document.getElementById('laporanTrxSearchClear');
         if (clearBtn && input) {
@@ -5202,6 +5195,7 @@
       }
 
       async function openTransactionDetails(transactionOrIndex) {
+        const version = ++saleDetailVersion;
         let t =
           typeof transactionOrIndex === 'number'
             ? transactions[transactionOrIndex]
@@ -5210,7 +5204,9 @@
         if (window.PosRuntime?.ready) {
           try {
             t = (await window.PosRuntime.loadSaleDetails(t.saleId || t.id)) || t;
+            if (version !== saleDetailVersion) return;
           } catch (error) {
+            if (version !== saleDetailVersion) return;
             showToast(error.message || 'Detail transaksi tidak dapat dimuat.');
             return;
           }
@@ -5545,7 +5541,9 @@
               : { day: 'numeric', month: 'short', year: 'numeric' },
           ),
         );
-        trendSeries = { labels, values, dates, netSales, peakIndex, periodLabel };
+        const selectedIndex =
+          trendSeries?.periodLabel === periodLabel ? trendSeries.selectedIndex : null;
+        trendSeries = { labels, values, dates, netSales, peakIndex, periodLabel, selectedIndex };
         drawTrend();
       }
 
@@ -5629,7 +5627,8 @@ ${series}
           'aria-label',
           values.length === 3 ? 'Penjualan per bulan' : 'Penjualan per tanggal',
         );
-        function select(index) {
+        function select(index, manual = true) {
+          trendSeries.selectedIndex = manual ? index : null;
           if (index === selected) return;
           if (bars[selected]) bars[selected].setAttribute('fill', 'url(#trendBar)');
           selected = index;
@@ -5670,7 +5669,7 @@ ${series}
             ),
           );
         canvas.onpointerleave = (event) => {
-          if (event.pointerType === 'mouse') select(peakIndex);
+          if (event.pointerType === 'mouse') select(peakIndex, false);
         };
         canvas.onkeydown = (event) => {
           const keys = {
@@ -5684,10 +5683,10 @@ ${series}
           };
           if (Object.hasOwn(keys, event.key)) {
             event.preventDefault();
-            select(clamp(keys[event.key]));
+            select(clamp(keys[event.key]), event.key !== 'Escape');
           }
         };
-        select(peakIndex);
+        select(trendSeries.selectedIndex ?? peakIndex, trendSeries.selectedIndex != null);
       }
 
       function selectReportOption(button) {
@@ -5695,6 +5694,7 @@ ${series}
           option.setAttribute('aria-pressed', String(option === button));
       }
       function changeReportPeriod(button, value) {
+        reportPageVersion++;
         selectReportOption(button);
         document.getElementById('laporanPeriodSelect').value = value;
         trxPage = 1;
@@ -6041,7 +6041,7 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
 
       function updateCashLogStatus(index, action) {
         if (window.PosRuntime?.ready) {
-          window.PosRuntime.decideCashApproval(index, action);
+          window.PosRuntime.decideCashApproval(shiftCashLogs[index]?.id, action);
           return;
         }
         const log = shiftCashLogs[index];
@@ -6144,6 +6144,7 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
       function renderShiftPage() {
         const snapshot = window.PosRuntime?.getStateSnapshot?.();
         const activeShift = snapshot?.activeShift;
+        document.querySelector('.shift-overview')?.classList.toggle('is-closed', !activeShift);
         const canApproveCashMovements = snapshot?.canApproveCashMovements === true;
         const expectedCash = activeShift ? getExpectedCashTotal() : null;
         const statusEl = document.getElementById('activeShiftStatusText');
@@ -6185,14 +6186,16 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
 
         const listEl = document.getElementById('shiftCashLogList');
         if (listEl) {
-          listEl.innerHTML = pagedCashLogs
-            .map((log, idx) => {
-              const realIdx = cashStart + idx;
-              const isIn = log.type === 'in';
-              const isPending = log.status === 'Menunggu';
-              const isRejected = log.status.startsWith('Ditolak');
-              const shortStatus = isPending ? 'Menunggu' : isRejected ? 'Ditolak' : 'Disetujui';
-              return `
+          listEl.innerHTML = !pagedCashLogs.length
+            ? '<div class="operations-empty"><i class="ph ph-wallet" aria-hidden="true"></i>Belum ada kas masuk atau keluar.</div>'
+            : pagedCashLogs
+                .map((log, idx) => {
+                  const realIdx = cashStart + idx;
+                  const isIn = log.type === 'in';
+                  const isPending = log.status === 'Menunggu';
+                  const isRejected = log.status.startsWith('Ditolak');
+                  const shortStatus = isPending ? 'Menunggu' : isRejected ? 'Ditolak' : 'Disetujui';
+                  return `
             <div onclick="openCashLogPreview(${realIdx})" class="cursor-pointer py-2.5 px-2 rounded-xl hover:bg-slate-50/90 transition-colors flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-xs font-bold text-ink whitespace-nowrap">${isIn ? 'Kas masuk' : 'Kas keluar'}</span>
@@ -6213,10 +6216,13 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
               </div>
             </div>
           `;
-            })
-            .join('');
+                })
+                .join('');
         }
 
+        document
+          .getElementById('cashLogPageInfo')
+          .parentElement.classList.toggle('hidden', totalCashPages <= 1);
         document.getElementById('cashLogPageInfo').textContent =
           `${cashLogPage} / ${totalCashPages}`;
         document.getElementById('btnCashLogPrev').disabled = cashLogPage <= 1;
@@ -6240,23 +6246,23 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
         if (histEl) {
           histEl.innerHTML =
             pagedShifts.length === 0
-              ? `<div class="py-6 text-center text-xs text-slate-400">Tidak ada riwayat shift pada tanggal tersebut.</div>`
+              ? `<div class="operations-empty"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>${dateFilter ? 'Tidak ada shift pada tanggal ini.' : 'Belum ada riwayat shift.'}</div>`
               : pagedShifts
                   .map((s) => {
                     const isOpen = s.endFull === 'Belum ditutup';
                     return `
                 <div onclick="openShiftHistPreview('${s.id}')" class="cursor-pointer py-3 px-2 rounded-xl hover:bg-slate-50/90 transition-colors">
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
+                  <div class="shift-record grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
                     <div class="sm:col-span-2 min-w-0">
                       <span class="block text-xs font-bold text-ink truncate whitespace-nowrap">${escapeHtml(s.shiftName)}</span>
                     </div>
                     <div class="sm:col-span-2 flex items-center justify-between sm:block min-w-0">
-                      <span class="text-xs text-slate-600 truncate whitespace-nowrap">${s.startFull}</span>
+                      <span class="text-xs text-slate-600 truncate whitespace-nowrap">${escapeHtml(s.startFull)}</span>
                       <span class="sm:hidden text-[11px] font-semibold ${isOpen ? 'text-accent' : 'text-slate-500'} whitespace-nowrap">${isOpen ? 'Aktif' : 'Selesai'}</span>
                     </div>
                     <div class="hidden sm:block sm:col-span-2 text-xs ${isOpen ? 'font-bold text-accent' : 'text-slate-600'} truncate whitespace-nowrap">${s.endFull}</div>
                     <div class="sm:col-span-4 flex items-center justify-between sm:block min-w-0">
-                      <span class="text-xs text-slate-600 truncate whitespace-nowrap">${s.staff}</span>
+                      <span class="text-xs text-slate-600 truncate whitespace-nowrap">${escapeHtml(s.staff)}</span>
                     </div>
                     <div class="hidden sm:block sm:col-span-2 text-right text-xs font-extrabold text-ink whitespace-nowrap">
                       ${s.diff === null ? '—' : formatRupiah(s.diff)}
@@ -6268,6 +6274,9 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
                   .join('');
         }
 
+        document
+          .getElementById('shiftHistPageInfo')
+          .parentElement.classList.toggle('hidden', totalHistPages <= 1);
         document.getElementById('shiftHistPageInfo').textContent =
           `${shiftHistoryPage} / ${totalHistPages}`;
         document.getElementById('btnShiftHistPrev').disabled = shiftHistoryPage <= 1;
@@ -6415,7 +6424,7 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
         if (listEl) {
           listEl.innerHTML =
             pagedLogs.length === 0
-              ? `<div class="py-6 text-center text-xs text-slate-400">Belum ada catatan kehadiran.</div>`
+              ? `<div class="operations-empty"><i class="ph ph-calendar-check" aria-hidden="true"></i>Belum ada catatan kehadiran.</div>`
               : pagedLogs
                   .map((a) => {
                     const isOngoing = !a.timeOut;
@@ -6426,8 +6435,8 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
                       ${getInitials(a.name)}
                     </div>
                     <div class="min-w-0">
-                      <p class="text-xs sm:text-[13px] font-bold text-ink truncate whitespace-nowrap">${a.name} <span class="text-slate-400 font-medium">- ${a.role}</span></p>
-                      <p class="text-[11px] text-slate-400 truncate whitespace-nowrap mt-0.5">${a.date}, Masuk ${a.timeIn}, Pulang ${a.timeOut || '—'}</p>
+                      <p class="text-xs sm:text-[13px] font-bold text-ink truncate whitespace-nowrap">${escapeHtml(a.name)} <span class="text-slate-400 font-medium">${escapeHtml(a.role)}</span></p>
+                      <p class="text-[11px] text-slate-400 truncate whitespace-nowrap mt-0.5"><span>${escapeHtml(a.date)}</span><span><span class="sm:inline hidden">Masuk </span>${escapeHtml(a.timeIn)}${a.timeOut ? `<span class="sm:hidden"> &ndash; </span><span class="hidden sm:inline">, Pulang </span>${escapeHtml(a.timeOut)}` : ''}</span></p>
                     </div>
                   </div>
                   <div class="flex items-center gap-2 shrink-0 pl-1">
@@ -6440,6 +6449,9 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
                   .join('');
         }
 
+        document
+          .getElementById('absenPageInfo')
+          .parentElement.classList.toggle('hidden', totalPages <= 1);
         document.getElementById('absenPageInfo').textContent = `${absenPage} / ${totalPages}`;
         document.getElementById('btnAbsenPrev').disabled = absenPage <= 1;
         document.getElementById('btnAbsenNext').disabled = absenPage >= totalPages;
@@ -6551,55 +6563,47 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
       }
 
       // --- OUTLET, PENGGUNA & HEADER HELPERS ---
-      function renderTransferProductOptions() {
+
+      const optionVersions = new WeakMap();
+      function optionsChanged(menu, rows) {
+        const version = JSON.stringify(rows);
+        if (optionVersions.get(menu) === version) return false;
+        optionVersions.set(menu, version);
+        return true;
+      }
+
+      function renderTransferProductOptions(catalog = products) {
         const optionsEl = document.getElementById('transferProductOptions');
         const emptyEl = document.getElementById('transferProductEmpty');
         const searchEl = document.getElementById('transferProductSearch');
         const hiddenProduct = document.getElementById('transferProduct');
         const labelEl = document.querySelector('[data-dropdown="transferProduct"] [data-dd-label]');
         if (!optionsEl || !hiddenProduct) return;
-
         const query = (searchEl?.value || '').trim().toLocaleLowerCase('id-ID');
-        const selectedProduct =
-          products.find((product) => product.name === hiddenProduct.value) || products[0];
-        hiddenProduct.value = selectedProduct?.name || '';
-        if (labelEl) {
-          labelEl.textContent = selectedProduct
-            ? `${selectedProduct.name} (Stok: ${selectedProduct.stock})`
-            : 'Pilih produk';
-        }
 
-        const filteredProducts = products.filter((product) =>
-          `${product.name} ${product.sku || ''}`.toLocaleLowerCase('id-ID').includes(query),
+        const selectedProduct = catalog.find((p) => String(p.id) === hiddenProduct.value);
+        if (!selectedProduct) hiddenProduct.value = '';
+        const describe = (p) => p.name + (p.sku ? ' / ' + p.sku : '') + ' (Stok: ' + p.stock + ')';
+        if (labelEl)
+          labelEl.textContent = selectedProduct ? describe(selectedProduct) : 'Pilih produk';
+        const filteredProducts = catalog.filter((p) =>
+          (p.name + ' ' + (p.sku || '')).toLocaleLowerCase('id-ID').includes(query),
         );
+        if (
+          !optionsChanged(optionsEl, [
+            hiddenProduct.value,
+            query,
+            catalog.map((p) => [p.id, p.name, p.sku, p.stock]),
+          ])
+        )
+          return;
         optionsEl.replaceChildren(
-          ...filteredProducts.map((product) => {
-            const isSelected = product.name === selectedProduct?.name;
-            const option = document.createElement('button');
-            option.type = 'button';
-            option.dataset.ddOption = product.name;
-            option.className = `w-full px-3.5 py-2 text-left text-xs ${isSelected ? 'font-bold bg-blue-50/70 text-accent' : 'font-medium text-ink hover:bg-slate-50'} flex items-center justify-between gap-2`;
-
-            const optionLabel = document.createElement('span');
-            optionLabel.className = 'min-w-0 truncate';
-            optionLabel.textContent = `${product.name} (Stok: ${product.stock})`;
-            const check = document.createElement('i');
-            check.className = `ph-bold ph-check text-xs text-accent shrink-0 ${isSelected ? '' : 'hidden'}`;
-            check.dataset.ddCheck = '';
-            check.setAttribute('aria-hidden', 'true');
-            option.append(optionLabel, check);
-            option.onclick = () =>
-              selectCustomDropdown(
-                'transferProduct',
-                product.name,
-                `${product.name} (Stok: ${product.stock})`,
-              );
-            return option;
-          }),
+          ...filteredProducts.map((p) =>
+            transferOption('transferProduct', String(p.id), describe(p), hiddenProduct.value),
+          ),
         );
-
         if (emptyEl) {
-          emptyEl.textContent = products.length
+          emptyEl.textContent = catalog.length
             ? 'Produk tidak ditemukan.'
             : 'Belum ada produk untuk ditransfer.';
           emptyEl.classList.toggle('hidden', filteredProducts.length > 0);
@@ -6637,51 +6641,84 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
         return ownerOutletsRequest;
       }
 
-      function renderOutletPage() {
-        const runtimeState = window.PosRuntime?.getStateSnapshot();
+      function transferOption(id, value, label, selected) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.ddOption = value;
+        button.className =
+          'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 whitespace-nowrap ' +
+          (value === selected
+            ? 'font-bold bg-blue-50/70 text-accent'
+            : 'font-medium text-ink hover:bg-slate-50');
+        const text = document.createElement('span');
+        text.className = 'truncate';
+        text.textContent = label;
+        const check = document.createElement('i');
+        check.dataset.ddCheck = '';
+        check.className =
+          'ph-bold ph-check text-xs text-accent shrink-0 ' + (value === selected ? '' : 'hidden');
+        button.append(text, check);
+        button.onclick = () => selectCustomDropdown(id, value, label);
+        return button;
+      }
+      let transferScope = null;
+      function syncOutletScope(data) {
+        const scope = data ? JSON.stringify([data.user?.id, data.outletId]) : null;
+        if (scope === transferScope) return;
+        transferScope = scope;
+        saleDetailVersion++;
+        reportPageVersion++;
+        stockHistoryRows = [];
+        stockHistoryProductId = '';
+        if (data && currentPage === 'riwayat-stok') {
+          document.getElementById('stockHistoryList').replaceChildren();
+          void reloadStockHistory();
+        }
+        trendSeries = undefined;
+        activeTopProductIndex = -1;
+        for (const id of [
+          'transferFrom',
+          'transferTo',
+          'transferProduct',
+          'transferProductSearch',
+          'transferNote',
+        ])
+          document.getElementById(id).value = '';
+        setGroupedNumberValue(document.getElementById('transferQty'), 1);
+      }
+      function renderTransferForm(data) {
+        syncOutletScope(data);
+        const outlets = data?.outlets || [];
+        const source = String(data?.outletId || '');
+        for (const id of ['transferFrom', 'transferTo']) {
+          const input = document.getElementById(id);
+          const root = document.querySelector('[data-dropdown="' + id + '"]');
+          const menu = root.querySelector('[data-dd-menu]');
+          const label = root.querySelector('[data-dd-label]');
+          const isSource = id === 'transferFrom';
+          const available = outlets.filter((o) => (String(o.id) === source) === isSource);
+          const current = available.find((o) => String(o.id) === (isSource ? source : input.value));
+          input.value = current ? String(current.id) : '';
+          label.textContent =
+            current?.name || (available.length ? 'Pilih outlet' : 'Outlet tidak tersedia');
+          if (optionsChanged(menu, [input.value, available.map((o) => [o.id, o.name])])) {
+            menu.replaceChildren(
+              ...available.map((o) => transferOption(id, String(o.id), o.name, input.value)),
+            );
+          }
+        }
+        renderTransferProductOptions(data?.products || []);
+      }
+      function renderOutletPage(runtimeState = window.PosRuntime?.getStateSnapshot()) {
         const outletOptions = runtimeState?.outlets || [];
         const activeId = runtimeState?.outletId || '';
-        const otherId = outletOptions.find((outlet) => outlet.id !== activeId)?.id || '';
-        for (const [id, selected] of [
-          ['transferFrom', activeId],
-          ['transferTo', otherId],
-        ]) {
-          const hidden = document.getElementById(id);
-          const menu = document.querySelector(`[data-dropdown="${id}"] [data-dd-menu]`);
-          const label = document.querySelector(`[data-dropdown="${id}"] [data-dd-label]`);
-          if (!hidden || !menu) continue;
-          hidden.value = selected;
-          const current = outletOptions.find((outlet) => outlet.id === selected);
-          if (label) label.textContent = current?.name || 'Pilih outlet';
-          const availableOptions =
-            id === 'transferFrom'
-              ? outletOptions.filter((outlet) => outlet.id === activeId)
-              : outletOptions;
-          menu.replaceChildren(
-            ...availableOptions.map((outlet) => {
-              const button = document.createElement('button');
-              button.type = 'button';
-              button.dataset.ddOption = outlet.id;
-              button.className = `w-full px-3.5 py-2 text-left text-xs ${outlet.id === selected ? 'font-bold bg-blue-50/70 text-accent' : 'font-medium text-ink hover:bg-slate-50'} flex items-center justify-between gap-2 whitespace-nowrap`;
-              const text = document.createElement('span');
-              text.className = 'truncate';
-              text.textContent = outlet.name;
-              const check = document.createElement('i');
-              check.className = `ph-bold ph-check text-xs text-accent shrink-0 ${outlet.id === selected ? '' : 'hidden'}`;
-              button.append(text, check);
-              button.onclick = () => selectCustomDropdown(id, outlet.id, outlet.name);
-              return button;
-            }),
-          );
-        }
-        renderTransferProductOptions();
-
+        renderTransferForm(runtimeState);
         const activeOutlet =
           document.getElementById('currentOutletLabel')?.textContent || 'Toko Utama';
         const outletStatusEl = document.getElementById('outletStatusList');
         if (outletStatusEl) {
           const ownerView = runtimeState?.role === 'Pemilik' && ownerManagedOutlets;
-          const outlets = ownerView ? ownerManagedOutlets : liveOutlets;
+          const outlets = ownerView ? ownerManagedOutlets : outletOptions;
           outletStatusEl.replaceChildren();
           if (!outlets.length) {
             const empty = document.createElement('p');
@@ -6757,26 +6794,33 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
         }
       }
 
-      function submitStockTransfer() {
-        if (window.PosRuntime?.ready) {
-          window.PosRuntime.transferStockBetweenOutlets({
-            from: document.getElementById('transferFrom').value,
-            to: document.getElementById('transferTo').value,
-            product: document.getElementById('transferProduct').value,
-            qty: getNumericInputValue('transferQty', 1),
-            note: document.getElementById('transferNote').value.trim(),
-          });
-          return;
-        }
+      async function submitStockTransfer() {
+        const button = document.getElementById('submitTransferButton');
+        if (button.disabled) return;
         const from = document.getElementById('transferFrom').value;
         const to = document.getElementById('transferTo').value;
-        const product = document.getElementById('transferProduct').value;
-        const qty = Math.max(1, getNumericInputValue('transferQty', 1));
+        const productId = document.getElementById('transferProduct').value;
+        if (!from || !to) return showToast('Pilih outlet tujuan yang tersedia.');
+        if (!productId) return showToast('Pilih produk yang akan ditransfer.');
+
+        const qty = getNumericInputValue('transferQty');
+        if (!Number.isSafeInteger(qty) || qty < 1)
+          return showToast('Jumlah transfer harus berupa bilangan bulat positif.');
         const note = document.getElementById('transferNote').value.trim();
         if (from === to) {
           showToast('Outlet asal dan tujuan harus berbeda');
           return;
         }
+        if (window.PosRuntime?.ready) {
+          button.disabled = true;
+          try {
+            await window.PosRuntime.transferStockBetweenOutlets({ from, to, productId, qty, note });
+          } finally {
+            button.disabled = false;
+          }
+          return;
+        }
+        const product = products.find((p) => String(p.id) === productId)?.name;
         transferHistory.unshift({ time: '22 Nov 2026, 10.07', product, from, to, qty, note });
         document.getElementById('transferNote').value = '';
         renderOutletPage();
@@ -7169,6 +7213,7 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
       }
 
       function refreshPosFromRuntime(data = PosRuntime?.getStateSnapshot()) {
+        cancelRuntimeRefresh();
         const issues = data?.syncIssues || [];
         const isOffline = !navigator.onLine || data?.status?.state === 'offline';
         document.getElementById('offlineStatusBanner')?.remove();
@@ -7262,6 +7307,7 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
           issueButton?.setAttribute('aria-expanded', 'false');
         }
         updateUserManagementNavigation(data);
+        syncOutletScope(data?.authenticated ? data : null);
         if (!data?.authenticated) return;
         products = data.products || [];
         categories = [...new Set(products.map((p) => p.category || 'Lainnya'))];
@@ -7443,10 +7489,10 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
           from: data.outlets.find((o) => o.id === x.from)?.name || x.from,
           to: data.outlets.find((o) => o.id === x.to)?.name || x.to,
         }));
-        liveOutlets = data.outlets || [];
+
         shiftOpening = data.activeShift?.openingCash || 0;
         shiftExpectedBase = PosRuntime.calculateExpectedCash();
-        const signature = categories.join('');
+        const signature = JSON.stringify(categories);
         if (signature !== cachedCategoryOptions) {
           cachedCategoryOptions = signature;
           syncCategoryDropdowns();
@@ -7467,7 +7513,7 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
         if (currentPage === 'laporan') renderReportsPage();
         if (currentPage === 'shift') renderShiftPage();
         if (currentPage === 'absen') renderAttendancePage();
-        if (currentPage === 'outlet') renderOutletPage();
+        if (currentPage === 'outlet') renderOutletPage(data);
         if (currentPage === 'pengguna') renderUsersPage();
       }
       function syncAttendanceStaffDropdown(names) {
@@ -7475,7 +7521,9 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
           menu = document.querySelector('[data-dropdown="absenStaffFilter"] [data-dd-menu]');
         if (!input || !menu) return;
         const selected = names.includes(input.value) ? input.value : 'all';
+        if (selected !== input.value) absenPage = 1;
         input.value = selected;
+        if (!optionsChanged(menu, [selected, names])) return;
         const options = [['all', 'Semua staf'], ...names.map((name) => [name, name])];
         menu.replaceChildren(
           ...options.map(([value, label]) => {
@@ -7794,6 +7842,12 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
                     `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`,
                 )
                 .join('')}</select></label>`;
+            if (field.type === 'checkbox')
+              return `<label class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 text-sm font-medium text-ink hover:bg-slate-50">
+                <input class="peer sr-only" type="checkbox" name="${escapeHtml(field.name)}" ${field.required === false ? '' : 'required'}>
+                <span aria-hidden="true" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2"><i class="ph-bold ph-check"></i></span>
+                ${escapeHtml(field.label)}
+              </label>`;
             if (field.type === 'textarea')
               return `<label class="block text-xs font-semibold text-slate-600">${escapeHtml(field.label)}<textarea name="${escapeHtml(field.name)}" ${field.required === false ? '' : 'required'} ${field.maxLength ? `maxlength="${field.maxLength}"` : ''} rows="3" class="mt-1 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm">${escapeHtml(field.value)}</textarea></label>`;
             const numeric = field.type === 'number',
@@ -7847,6 +7901,8 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
           }
           alert.textContent = '';
           for (const field of fields) {
+            if (field.type === 'checkbox')
+              values[field.name] = form.elements.namedItem(field.name).checked;
             if (field.type === 'number')
               values[field.name] = parseFormattedNumber(values[field.name]);
             if (field.type === 'multiselect')
@@ -8031,7 +8087,8 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
             { name: 'method', label: 'Metode refund', value: 'Tunai' },
             {
               name: 'restock',
-              label: 'Ketik YA untuk mengembalikan barang ke stok',
+              type: 'checkbox',
+              label: 'Kembalikan barang ke stok',
               required: false,
             },
           ],
@@ -8039,7 +8096,7 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
             PosRuntime.refundSale(id, {
               reason: value.reason,
               method: value.method,
-              restock: value.restock === 'YA',
+              restock: value.restock,
             }),
         );
       }
@@ -8059,7 +8116,11 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
                 document.getElementById('designStartupOverlay').hidden = true;
                 document.getElementById('designStartupOverlay').dataset.loginVisible = 'false';
                 scheduleRuntimeRefresh(data);
-              } else showPosLogin();
+              } else {
+                cancelRuntimeRefresh();
+                syncOutletScope(null);
+                showPosLogin();
+              }
             },
             ui: {
               checkout: () => {

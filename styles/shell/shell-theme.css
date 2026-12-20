@@ -62,19 +62,6 @@ html body:has(.dash-login) {
    LANDING (.marketing-page)
    ========================================================================== */
 
-/* --- Header nav ala Gemini: 56px, putih blur, border bawah --- */
-.marketing-page .marketing-nav {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  height: 56px;
-  max-width: none;
-  padding: 0 24px;
-  background: rgba(255, 255, 255, 0.95);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-}
 .marketing-page .marketing-brand {
   min-height: 44px;
   color: #08274c;
@@ -152,40 +139,6 @@ html body:has(.dash-login) {
   border-color: #cbd5e1;
 }
 
-/* --- Kartu fitur ala Gemini .card-surface: radius 16px, shadow token --- */
-.marketing-page .marketing-features article {
-  background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  border-radius: 16px;
-  box-shadow:
-    0 1px 2px rgba(15, 37, 68, 0.03),
-    0 4px 12px rgba(15, 37, 68, 0.02);
-  transition:
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
-}
-.marketing-page .marketing-features article:hover {
-  border-color: #cbd5e1;
-  box-shadow:
-    0 1px 2px rgba(15, 37, 68, 0.04),
-    0 8px 20px rgba(15, 37, 68, 0.05);
-}
-.marketing-page .marketing-features article > span {
-  color: #0754cf;
-  font-size: 13px;
-  font-weight: 800;
-}
-.marketing-page .marketing-features h2 {
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #08274c;
-}
-.marketing-page .marketing-features p {
-  color: #475569;
-  font-size: 14px;
-}
-
 /* --- Footer --- */
 .marketing-page .marketing-footer {
   border-top: 1px solid #e2e8f0;
@@ -195,13 +148,6 @@ html body:has(.dash-login) {
 
 /* --- Landing mobile --- */
 @media (max-width: 760px) {
-  .marketing-page .marketing-nav {
-    width: 100%;
-    height: 60px;
-    min-height: 60px;
-    margin: 0;
-    padding: 0 18px;
-  }
   .marketing-page .marketing-brand img {
     height: 30px;
   }
