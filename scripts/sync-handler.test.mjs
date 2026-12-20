@@ -382,3 +382,69 @@ test('a rejected event rolls back to its savepoint while the rest of its batch i
   assert.equal(response.body.rejected[0].retryable, false);
   assert.equal(queries.filter((sql) => sql.includes('SELECT id FROM (')).length, 1);
 });
+
+test('idle sync uses one statement and refreshes scoped attendance and shifts only at a matching cursor', async (t) => {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const db = new PGlite();
+  t.after(() => db.close());
+  const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+  const body = { events: [], deviceId: id(2), cursor: 1, poll: true, activeShiftId: id(4) };
+  const actor = { outlet_id: id(1), id: id(3), role: 'Kasir' };
+  await db.exec(`
+ CREATE TABLE sync_devices(outlet_id uuid,device_id uuid,last_cursor bigint,last_seen_at timestamptz);
+ CREATE TABLE sync_event_retention(outlet_id uuid,minimum_cursor bigint);
+ CREATE TABLE sync_events(outlet_id uuid, server_cursor bigint);
+ CREATE TABLE attendance(id uuid,outlet_id uuid,user_id uuid,user_name text,work_date date,check_in timestamptz,check_out timestamptz,check_in_location jsonb,check_out_location jsonb);
+ CREATE TABLE shifts(id uuid,outlet_id uuid,user_id uuid,opened_at timestamptz,closed_at timestamptz,opening_cash_rupiah bigint,expected_cash_rupiah bigint,physical_cash_rupiah bigint,difference_rupiah bigint,metadata jsonb);
+ INSERT INTO sync_devices VALUES('${id(1)}','${id(2)}',1,null);
+ INSERT INTO attendance(id,outlet_id,user_id,user_name,work_date,check_in) VALUES
+ ('${id(6)}','${id(1)}','${id(3)}','Rina',current_date,now()),
+ ('${id(7)}','${id(1)}','${id(8)}','Dani',current_date,now());
+ INSERT INTO shifts(id,outlet_id,user_id,opened_at,closed_at) VALUES
+ ('${id(4)}','${id(1)}','${id(3)}',now(),now()),
+ ('${id(5)}','${id(1)}','${id(3)}',now(),null);`);
+  let queries = 0;
+  const handler = createSyncHandler({
+    pool: {
+      query(...args) {
+        queries++;
+        return db.query(...args);
+      },
+      connect() {
+        throw Error('full sync');
+      },
+    },
+    activeSession: async () => actor,
+    readJson: async () => body,
+    requireSameOrigin() {},
+    isUuid: () => true,
+    json: (_, status, response) => ({ status, ...response }),
+  });
+  const call = () => handler({ method: 'POST' }, null);
+  const response = await call();
+  assert.equal(queries, 1);
+  assert.equal(response.status, 200);
+  assert.equal(response.cursor, 1);
+  assert.equal(response.activeShift.id, id(5));
+  assert.equal(response.knownShift.id, id(4));
+  assert.deepEqual(
+    response.attendance.map((a) => a.userName),
+    ['Rina'],
+  );
+  actor.role = 'Pemilik';
+  assert.equal((await call()).attendance.length, 2);
+  body.cursor = 0;
+  await assert.rejects(call(), /full sync/);
+  body.cursor = 1;
+  body.events = [{}];
+  await assert.rejects(call(), /full sync/);
+  body.events = [];
+  body.bootstrap = true;
+  await assert.rejects(call(), /full sync/);
+  body.bootstrap = false;
+  await db.query('INSERT INTO sync_event_retention VALUES($1,2)', [id(1)]);
+  await assert.rejects(call(), /full sync/);
+  await db.exec('DELETE FROM sync_event_retention');
+  await db.query('INSERT INTO sync_events VALUES($1,2)', [id(1)]);
+  await assert.rejects(call(), /full sync/);
+});

@@ -64,3 +64,38 @@ test('registration follows the platform setting and remains compatible before mi
   await assert.rejects(checkRegistration(client(true, false)), { status: 403 });
   assert.equal((await setup({ installed: false }).call()).status, 503);
 });
+
+test('daily totals reuse overlapping days and concurrent reads without caching admin data', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T17:01:00Z') });
+  const batches = [];
+  const handler = createPlatformHandler({
+    json: (_, status, body) => ({ status, body }),
+    pool: {
+      async query(sql, params) {
+        if (sql.includes('to_regclass')) return { rows: [{ installed: true }] };
+        if (sql.includes('unnest($1::date[])')) {
+          batches.push(params[0].length);
+          return { rows: params[0].map((day) => ({ day, events: 1 })) };
+        }
+        return { rows: [{}] };
+      },
+    },
+  });
+  const get = (path, actor = { id: owner, name: 'owner' }) =>
+    handler({ method: 'GET' }, null, new URL('/api/platform' + path, 'https://app.test'), actor);
+  const overview = await get('?view=summary');
+  assert.equal(overview.body.usage, undefined);
+  assert.deepEqual(batches, []);
+  const [week, month] = await Promise.all([get('/activity?days=7'), get('/activity?days=30')]);
+  assert.equal(week.body.usage.at(-1).day, '2026-12-21');
+  assert.deepEqual(month.body.usage.slice(-7), week.body.usage);
+  await get('/activity');
+  assert.deepEqual(batches, [7, 23]);
+  assert.equal((await get('/activity', null)).status, 401);
+  await get('/activity?fresh=1');
+  t.mock.timers.tick(21000);
+  await get('/activity');
+  t.mock.timers.tick(300000);
+  await get('/activity');
+  assert.deepEqual(batches, [7, 23, 1, 1, 7]);
+});

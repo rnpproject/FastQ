@@ -158,7 +158,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
     syncAbortController = null,
     syncTimer = null,
     syncFailureCount = 0,
-    lastHealthProbeAt = 0,
     salesLoading = null,
     switchingOutlet = false,
     outletEpoch = 0,
@@ -480,21 +479,15 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
       updateSyncStatus(offlineStatusLabel(), 'offline');
       return;
     }
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = null;
+    }
     syncing = true;
     const currentSyncController = new AbortController();
     syncAbortController = currentSyncController;
     updateSyncStatus('Menyinkronkan…', 'syncing');
     try {
-      if (Date.now() - lastHealthProbeAt > 10_000) {
-        const health = await fetch(API_BASE + '/api/health/live', {
-          credentials: 'include',
-          cache: 'no-store',
-          signal: AbortSignal.timeout(2500),
-        });
-        if (!health.ok)
-          throw Object.assign(new Error('Server belum dapat dijangkau.'), { status: 503 });
-        lastHealthProbeAt = Date.now();
-      }
       if (currentSyncController.signal.aborted) return;
       const outlet = getActiveOutletId();
       if (session.user.outletId !== outlet) {
@@ -604,6 +597,7 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
           bootstrapOffset: state.settings.bootstrapOffset || 0,
           cashHistoryBootstrap: !state.cashHistoryInitialized,
           events: batch,
+          poll: !batch.length && state.catalogInitialized && state.cashHistoryInitialized,
         },
         currentSyncController.signal,
       );
@@ -1919,7 +1913,6 @@ export async function createPosRuntime({ onChange = () => {}, onToast = () => {}
         const result = await sendApiRequest('/api/auth/outlet', 'POST', { outletId: next.id });
         if (session !== previousSession || result.user?.outletId !== next.id)
           throw new Error('Sesi toko berubah. Silakan coba lagi.');
-        lastHealthProbeAt = Date.now();
         session = {
           ...session,
           user: { ...session.user, ...result.user },

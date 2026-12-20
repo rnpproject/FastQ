@@ -1342,7 +1342,7 @@ test('clearing local data syncs pending events before storage and server logout'
 
   await runtime.clearLocalDataAfterSync();
 
-  assert.deepEqual(operations, ['/api/health/live', '/api/sync', 'clear', '/api/auth/logout']);
+  assert.deepEqual(operations, ['/api/sync', 'clear', '/api/auth/logout']);
   assert.equal(runtime.getLocalPendingCount(), 0);
 });
 test('stock transfer from a non-active outlet is rejected before local changes or network calls', async () => {
@@ -1703,6 +1703,26 @@ test('sync conflict response exposes negative stock and flags the local sale', a
   assert.equal(runtime.state.products[0].stock, -1);
   assert.equal(runtime.state.sales[0].stockConflict, true);
   assert.equal(runtime.state.products[1].stock, -1);
+});
+
+test('manual sync uses the same lightweight request as polling after initial sync', async () => {
+  const bodies = [];
+  const { runtime, operations } = await createClearRuntime(
+    { ...pendingClearState(), cashHistoryInitialized: true, syncCursor: 17 },
+    {
+      online: true,
+      fetchImpl: async (_, options) => {
+        bodies.push(JSON.parse(options.body));
+        return { ok: true, json: async () => ({ cursor: 17, events: [] }) };
+      },
+    },
+  );
+  await runtime.synchronize(true);
+  await runtime.synchronize();
+  assert.deepEqual(operations, ['/api/sync', '/api/sync']);
+  assert.equal(bodies[0].poll, true);
+  assert.equal(bodies[0].cursor, 17);
+  assert.deepEqual(bodies[0], bodies[1]);
 });
 
 test('manual sync retries quarantined stock conflict events without retrying unrelated issues', async () => {

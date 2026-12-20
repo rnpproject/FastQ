@@ -7,6 +7,7 @@ import {
   hashAdminPassword,
   totpStep,
   validAdminName,
+  validAdminPassword,
 } from '../server/admin-credentials.mjs';
 import { postgresSslFromEnv } from '../server/postgres-config.mjs';
 import { existsSync } from 'node:fs';
@@ -60,9 +61,11 @@ async function manage() {
     let credentials;
     if (action !== 'disable') {
       const cipher = adminCipher(process.env.PLATFORM_ADMIN_TOTP_KEY);
-      const password = await hidden('Kata sandi baru (input disembunyikan): ');
-      if (password.length < 15 || password.length > 256 || password.trim().length < 15)
-        throw Error('Gunakan kata sandi sepanjang 15-256 karakter.');
+      const password = await hidden('Kata sandi baru (8–256 karakter, input disembunyikan): ');
+      if (!validAdminPassword(password))
+        throw Error(
+          'Gunakan 8–256 karakter. Spasi di awal dan akhir tidak dihitung untuk batas minimum.',
+        );
       if (password !== (await hidden('Ulangi kata sandi: '))) throw Error('Kata sandi tidak sama.');
       const seed = generateSeed();
       console.log(

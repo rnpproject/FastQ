@@ -8172,12 +8172,14 @@ ${canRefund && !isRefunded ? `<button type="button" onclick="refundTransaction($
                 minute: '2-digit',
               });
           }, 1000);
-          setInterval(() => {
-            if (PosRuntime.isAuthenticated()) {
+          const pollVisibleOutlet = () => {
+            if (!document.hidden && PosRuntime.isAuthenticated()) {
               void PosRuntime.synchronize();
               if (currentPage === 'laporan') void PosRuntime.refreshSalesHistory();
             }
-          }, 15000);
+          };
+          setInterval(pollVisibleOutlet, 15000);
+          document.addEventListener('visibilitychange', pollVisibleOutlet);
         } catch (error) {
           showPosLoadError(error);
         }

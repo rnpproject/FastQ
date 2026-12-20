@@ -1,3 +1,4 @@
+import { adminSessionQuery, loadAdminOverview } from './platform-handler.mjs';
 import { randomBytes, createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { verify } from 'argon2';
@@ -26,7 +27,16 @@ const denied = 'Nama pengguna, kredensial, atau kode autentikasi tidak valid.';
 const idleMax = 900;
 const absoluteMax = 8 * 3600;
 
-export function createAdminRouter({ pool, readJson, json, platform, env = process.env }) {
+export function createAdminRouter({
+  pool,
+  readJson,
+  json,
+  platform,
+  pbkdf2,
+  isUuid,
+  isPlatformReady,
+  env = process.env,
+}) {
   const enabled = env.PLATFORM_ADMIN_ENABLED === 'true';
   const key = env.PLATFORM_ADMIN_SESSION_SECRET;
   const encryption = env.PLATFORM_ADMIN_TOTP_KEY;
@@ -144,6 +154,7 @@ RETURNING attempts`,
     if (!check?.verified) return null;
     return { id: item.credential_id, counter: check.authenticationInfo.newCounter };
   }
+  let schemaCheckedUntil = 0;
   return async function adminRouter(req, res, url) {
     if (!enabled || !configured || !pool)
       return json(res, 503, {
@@ -160,10 +171,15 @@ RETURNING attempts`,
     )
       return json(res, 403, { error: 'Akses admin ditolak.' });
     const route = url.pathname.slice('/api/platform'.length);
-    const {
-      rows: [schema],
-    } = await pool.query("SELECT to_regclass('public.platform_admins') IS NOT NULL AS ready");
-    if (!schema.ready) return json(res, 503, { error: 'Migrasi database 015 diperlukan.' });
+    if (isPlatformReady && !isPlatformReady())
+      return json(res, 503, { error: 'Migrasi database 014 dan 015 diperlukan.' });
+    if (!isPlatformReady && Date.now() >= schemaCheckedUntil) {
+      const {
+        rows: [schema],
+      } = await pool.query("SELECT to_regclass('public.platform_admins') IS NOT NULL AS ready");
+      if (!schema.ready) return json(res, 503, { error: 'Migrasi database 015 diperlukan.' });
+      schemaCheckedUntil = Date.now() + 60000;
+    }
     const cipher = adminCipher(encryption);
     const token = cipher.readCookie(req, cookieName);
     const sid = token && /^[A-Za-z0-9_-]{43}$/.test(token) ? digest(token) : null;
@@ -179,28 +195,34 @@ INSERT INTO platform_admin_events(admin_id,event) SELECT admin_id,'logout' FROM 
     }
     const signingIn = post && route === '/login';
     const enrolling = post && route === '/passkeys';
+    const resetting = post && route === '/owner-password';
     const throttled = () =>
       json(res, 429, { error: 'Terlalu banyak percobaan. Tunggu hingga 15 menit.' });
-    if (post && (route === '/challenge' || signingIn || enrolling)) {
+    if (post && (route === '/challenge' || signingIn || enrolling || resetting)) {
       if (await limit('ip:' + ip, 30)) return throttled();
       if (route === '/challenge') return json(res, 200, await challenge(null));
     }
     let admin;
     if (!signingIn) {
       if (sid) {
-        const result = await pool.query(
-          `UPDATE platform_admin_sessions s SET last_seen=now()
-FROM platform_admins a WHERE s.digest=$1 AND s.admin_id=a.id AND a.active
-AND s.last_seen>now()-$2::int*interval '1 second' AND s.created_at>now()-interval '8 hours'
-RETURNING a.id,a.username AS name`,
-          [sid, idle],
+        const start = performance.now();
+        const overview = req.method === 'GET' && route === '/overview';
+        admin = overview
+          ? await loadAdminOverview(pool, url, sid, idle)
+          : (await pool.query(adminSessionQuery, [sid, idle])).rows[0];
+        res.appendHeader?.(
+          'Server-Timing',
+          (overview ? 'overview' : 'session') + ';dur=' + (performance.now() - start).toFixed(1),
         );
-        admin = result.rows[0];
+        if (admin && overview) {
+          res.setHeader('X-Admin-Idle', String(idle));
+          return json(res, 200, admin);
+        }
       }
       if (!admin) return json(res, 401, { error: 'Masuk kembali ke panel admin.' });
       res.setHeader('X-Admin-Idle', String(idle));
       if (post && route === '/passkeys/options') return json(res, 200, await challenge(admin));
-      if (!enrolling) return platform(req, res, url, admin);
+      if (!enrolling && !resetting) return platform(req, res, url, admin);
     }
     const input = await readJson(req, 32768);
     const name =
@@ -214,10 +236,24 @@ RETURNING a.id,a.username AS name`,
     } = await pool.query('SELECT * FROM platform_admins WHERE username=$1 AND active', [name]);
     const fail = async () => {
       await log(user?.id || null, 'login_failed');
-      return json(res, enrolling ? 400 : 401, { error: denied });
+      return json(res, admin ? 400 : 401, {
+        error: resetting ? 'Gunakan kode autentikator admin baru yang belum dipakai.' : denied,
+      });
     };
     let passkey;
-    if (enrolling || input.response) {
+    if (resetting) {
+      if (!user || user.id !== admin.id) return fail();
+      if (
+        !isUuid(input?.id) ||
+        typeof input.newPassword !== 'string' ||
+        input.newPassword.length < 10 ||
+        input.newPassword.length > 256 ||
+        input.newPassword !== input.confirmPassword
+      )
+        return json(res, 400, {
+          error: 'Konfirmasi kata sandi harus sama dan berisi 10–256 karakter.',
+        });
+    } else if (enrolling || input.response) {
       passkey = await verifyKey(input, user, enrolling);
       if (!passkey) return fail();
     } else {
@@ -240,7 +276,25 @@ RETURNING a.id,a.username AS name`,
         await client.query('ROLLBACK');
         return fail();
       }
-      if (enrolling) {
+      if (resetting) {
+        const salt = randomBytes(16).toString('hex');
+        const hash = await pbkdf2(input.newPassword, salt);
+        const updated = await client.query(
+          "UPDATE users SET password_salt=$2,password_hash=$3 WHERE id=$1 AND active AND role='Pemilik' RETURNING id",
+          [input.id, salt, hash],
+        );
+        if (!updated.rows.length) {
+          await client.query('ROLLBACK');
+          return json(res, 404, { error: 'Pemilik aktif tidak ditemukan.' });
+        }
+        await client.query(
+          `WITH revoked AS (
+          UPDATE auth_sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>now() RETURNING id)
+          INSERT INTO platform_actions(actor_id,action,target_id,affected)
+          SELECT $2,'reset_owner_password',$1,count(*)::int FROM revoked`,
+          [input.id, user.id],
+        );
+      } else if (enrolling) {
         await client.query(
           'INSERT INTO platform_passkeys(admin_id,credential_id,public_key,counter) VALUES($1,$2,$3,$4)',
           [user.id, passkey.id, Buffer.from(passkey.publicKey), passkey.counter],
@@ -260,10 +314,11 @@ RETURNING a.id,a.username AS name`,
           digest(fresh),
         ]);
       }
-      await client.query('INSERT INTO platform_admin_events(admin_id,event) VALUES($1,$2)', [
-        user.id,
-        enrolling ? 'passkey_added' : passkey ? 'login_passkey' : 'login',
-      ]);
+      if (!resetting)
+        await client.query('INSERT INTO platform_admin_events(admin_id,event) VALUES($1,$2)', [
+          user.id,
+          enrolling ? 'passkey_added' : passkey ? 'login_passkey' : 'login',
+        ]);
       await client.query(
         'DELETE FROM platform_admin_attempts WHERE bucket=$1 OR expires_at<=now()',
         [digest(bucket)],
@@ -275,7 +330,7 @@ RETURNING a.id,a.username AS name`,
     } finally {
       client.release();
     }
-    if (!enrolling) cookie(res, fresh);
+    if (signingIn) cookie(res, fresh);
     return json(res, 200, { ok: true });
   };
 }

@@ -60,6 +60,63 @@ function instrumentQueryClient(client, metrics) {
   });
 }
 
+const toShift = (row) => {
+  if (!row) return null;
+  const metadata = row.metadata || {};
+  return {
+    id: row.id,
+    outletId: row.outlet_id,
+    openedAt: row.opened_at,
+    closedAt: row.closed_at,
+    openingCash: Number(row.opening_cash_rupiah),
+    expectedCash: row.expected_cash_rupiah === null ? null : Number(row.expected_cash_rupiah),
+    physicalCash: row.physical_cash_rupiah === null ? null : Number(row.physical_cash_rupiah),
+    actualCash: row.physical_cash_rupiah === null ? null : Number(row.physical_cash_rupiah),
+    difference: row.difference_rupiah === null ? null : Number(row.difference_rupiah),
+    cashier: metadata.cashier || null,
+    openedBy: metadata.openedBy || metadata.cashier || null,
+    shiftName: metadata.shiftName || null,
+    openedById: metadata.openedById || row.user_id,
+    closedBy: metadata.closedBy || null,
+    cashiers: Array.isArray(metadata.cashiers) ? metadata.cashiers : [],
+  };
+};
+
+const toAttendance = (row) => ({
+  id: row.id,
+  outletId: row.outlet_id,
+  userId: row.user_id,
+  userName: row.user_name,
+  workDate: row.work_date,
+  checkIn: row.check_in,
+  checkOut: row.check_out,
+  checkInLocation: row.check_in_location,
+  checkOutLocation: row.check_out_location,
+});
+const attendanceSql = `SELECT id,outlet_id,user_id,user_name,work_date::text AS work_date,
+                check_in,check_out,check_in_location,check_out_location
+         FROM attendance
+         WHERE outlet_id=$1
+           AND ($2::text <> 'Kasir' OR user_id=$3::uuid)
+         ORDER BY work_date DESC,check_in DESC LIMIT 5000`;
+const shiftFields =
+  'id,outlet_id,user_id,opened_at,closed_at,opening_cash_rupiah,expected_cash_rupiah,physical_cash_rupiah,difference_rupiah,metadata';
+
+// Only acknowledge an unchanged cursor already recorded for this device.
+// On lock contention, retention, or new events the regular transaction takes over.
+const pollSql = `WITH checked AS (
+ UPDATE sync_devices SET last_seen_at=now()
+ WHERE outlet_id=$1 AND device_id=$4 AND last_cursor=$5
+ AND pg_try_advisory_xact_lock_shared(hashtext('fastq-sync-retention'))
+ AND NOT EXISTS (SELECT 1 FROM sync_event_retention WHERE outlet_id=$1 AND minimum_cursor>$5)
+ AND NOT EXISTS (SELECT 1 FROM sync_events WHERE outlet_id=$1 AND server_cursor>$5)
+ RETURNING outlet_id
+)
+SELECT (SELECT json_agg(a) FROM (${attendanceSql}) a) AS attendance,
+ (SELECT row_to_json(s) FROM (SELECT ${shiftFields} FROM shifts WHERE outlet_id=$1 AND closed_at IS NULL ORDER BY opened_at DESC LIMIT 1) s) AS active,
+ (SELECT row_to_json(s) FROM (SELECT ${shiftFields} FROM shifts WHERE outlet_id=$1 AND id=$6) s) AS known
+FROM checked`;
+
 export function createSyncHandler({
   pool,
   activeSession,
@@ -71,7 +128,10 @@ export function createSyncHandler({
 }) {
   return async function syncEvents(req, res, url) {
     if (!pool) return json(res, 503, { error: 'DATABASE_URL belum dikonfigurasi.' });
+    const started = performance.now();
     const actor = await activeSession(req);
+    const sessionDone = performance.now();
+    res?.appendHeader?.('Server-Timing', 'session;dur=' + (sessionDone - started).toFixed(1));
     const scope = actor.outlet_id;
     if (req.method === 'GET') {
       const deviceId = url.searchParams.get('deviceId');
@@ -155,6 +215,49 @@ export function createSyncHandler({
       return json(res, 400, {
         error: 'deviceId, cursor, activeShiftId valid, dan maksimum 100 event wajib dikirim.',
       });
+    if (
+      body.poll === true &&
+      !body.events.length &&
+      !body.bootstrap &&
+      !body.cashHistoryBootstrap &&
+      !body.bootstrapOffset
+    ) {
+      const {
+        rows: [snapshot],
+      } = await pool.query(pollSql, [
+        scope,
+        actor.role,
+        actor.id,
+        body.deviceId,
+        body.cursor,
+        body.activeShiftId || null,
+      ]);
+      if (snapshot) {
+        res?.appendHeader?.(
+          'Server-Timing',
+          'poll;dur=' + (performance.now() - sessionDone).toFixed(1),
+        );
+        return json(res, 200, {
+          accepted: [],
+          rejected: [],
+          stockConflicts: [],
+          events: [],
+          stockBalances: [],
+          transfers: [],
+          outlets: [],
+          bootstrapProducts: [],
+          catalogBootstrapped: false,
+          bootstrapTruncated: false,
+          attendance: (snapshot.attendance || []).map(toAttendance),
+          bootstrapCashMovements: [],
+          cashHistoryBootstrapped: false,
+          activeShift: toShift(snapshot.active),
+          knownShift: snapshot.known?.id !== snapshot.active?.id ? toShift(snapshot.known) : null,
+          cursor: body.cursor,
+          hasMore: false,
+        });
+      }
+    }
     const roleEvents = roleEventTypes[actor.role] || new Set();
     const syncStartedAt = performance.now();
     const queryMetrics = { queryCount: 0, queryDurationMs: 0 };
@@ -543,26 +646,8 @@ export function createSyncHandler({
             stockConflicts.push({ saleId, stockConflict: true, stockBalances: balances });
         }
       }
-      const attendanceRows = await client.query(
-        `SELECT id,outlet_id,user_id,user_name,work_date::text AS work_date,
-                check_in,check_out,check_in_location,check_out_location
-         FROM attendance
-         WHERE outlet_id=$1
-           AND ($2::text <> 'Kasir' OR user_id=$3::uuid)
-         ORDER BY work_date DESC,check_in DESC LIMIT 5000`,
-        [scope, actor.role, actor.id],
-      );
-      bootstrapAttendance = attendanceRows.rows.map((row) => ({
-        id: row.id,
-        outletId: row.outlet_id,
-        userId: row.user_id,
-        userName: row.user_name,
-        workDate: row.work_date,
-        checkIn: row.check_in,
-        checkOut: row.check_out,
-        checkInLocation: row.check_in_location,
-        checkOutLocation: row.check_out_location,
-      }));
+      const attendanceRows = await client.query(attendanceSql, [scope, actor.role, actor.id]);
+      bootstrapAttendance = attendanceRows.rows.map(toAttendance);
       if (needsCashBootstrap) {
         const cashRows = await client.query(
           `SELECT movement.id,movement.shift_id,movement.direction,
@@ -794,27 +879,10 @@ export function createSyncHandler({
           [body.activeShiftId, scope],
         )
       : null;
-    const toShift = (row) => {
-      if (!row) return null;
-      const metadata = row.metadata || {};
-      return {
-        id: row.id,
-        outletId: row.outlet_id,
-        openedAt: row.opened_at,
-        closedAt: row.closed_at,
-        openingCash: Number(row.opening_cash_rupiah),
-        expectedCash: row.expected_cash_rupiah === null ? null : Number(row.expected_cash_rupiah),
-        physicalCash: row.physical_cash_rupiah === null ? null : Number(row.physical_cash_rupiah),
-        actualCash: row.physical_cash_rupiah === null ? null : Number(row.physical_cash_rupiah),
-        difference: row.difference_rupiah === null ? null : Number(row.difference_rupiah),
-        cashier: metadata.cashier || null,
-        openedBy: metadata.openedBy || metadata.cashier || null,
-        shiftName: metadata.shiftName || null,
-        openedById: metadata.openedById || row.user_id,
-        closedBy: metadata.closedBy || null,
-        cashiers: Array.isArray(metadata.cashiers) ? metadata.cashiers : [],
-      };
-    };
+    res?.appendHeader?.(
+      'Server-Timing',
+      'sync;dur=' + (performance.now() - sessionDone).toFixed(1),
+    );
     const activeShift = toShift(active.rows[0]);
     const knownShift = known?.rows[0]?.id !== activeShift?.id ? toShift(known?.rows[0]) : null;
     return json(res, 200, {

@@ -73,7 +73,7 @@ Setelah migrasi berhasil, gunakan koneksi runtime untuk memeriksa database.
 npm run db:status
 ```
 
-Periksa versi skema pada hasilnya. Versi kode ini menyertakan migrasi hingga **015**. Pemeriksaan runtime menetapkan batas minimum versi 12 sehingga status siap saja belum memastikan tabel panel admin sudah tersedia.
+Periksa versi skema pada hasilnya. Versi kode ini menyertakan migrasi hingga **016**. Pemeriksaan runtime menetapkan batas minimum versi 12 sehingga status siap saja belum memastikan tabel panel admin sudah tersedia.
 
 ### 4. Jalankan dan periksa aplikasi
 
@@ -235,14 +235,20 @@ Jika sebelumnya memakai `POS_PLATFORM_ADMIN_IDS`, hapus variabel lama dari konfi
 
 ### Aktivasi pertama
 
-1. Pada mesin administrasi tepercaya, sediakan `POS_MIGRATION_DATABASE_URL` milik role migrasi dan pengaturan TLS sesuai panduan database. Jalankan `npm run db:migrate` lalu `npm run db:status`. Pastikan migrasi 014 dan 015 terpasang. Role runtime tidak boleh membuat atau mengganti kredensial Super Admin.
-2. Buat **dua kunci berbeda**. Jalankan perintah berikut dua kali di terminal privat. Setiap pemanggilan menghasilkan satu nilai acak sepanjang 64 karakter heksadesimal.
+1. Pada mesin administrasi tepercaya, sediakan `POS_MIGRATION_DATABASE_URL` milik role migrasi dan pengaturan TLS sesuai panduan database. Jalankan `npm run db:migrate` lalu `npm run db:status`. Pastikan migrasi 014–016 terpasang. Role runtime tidak boleh membuat atau mengganti kredensial Super Admin.
+2. Jika kedua kunci masih kosong, jalankan perintah ini **sekali** di PowerShell privat. Hasilnya dua baris konfigurasi dengan nama variabel dan nilai acak masing-masing 64 karakter heksadesimal.
 
    ```sh
-   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   node -e "for(const k of ['SESSION_SECRET','TOTP_KEY']) console.log('PLATFORM_ADMIN_'+k+'='+require('node:crypto').randomBytes(32).toString('hex'))"
    ```
 
-3. Simpan kunci pertama sebagai `PLATFORM_ADMIN_SESSION_SECRET` dan kunci kedua sebagai `PLATFORM_ADMIN_TOTP_KEY`. Gunakan penyimpanan rahasia server atau berkas `.env` privat. Jangan salin kunci POS, masukkan kata sandi admin ke konfigurasi, atau gunakan awalan `VITE_` untuk rahasia. Mesin CLI memerlukan kunci TOTP yang sama dengan server. Simpan cadangannya secara aman.
+3. Ganti dua baris yang namanya sama di `.env` privat dengan hasil terminal. Biarkan `.env.example` kosong untuk kedua kunci. Jika salah satu kunci sudah terisi, pertahankan nilainya dan salin hanya baris yang masih kosong.
+
+   - `PLATFORM_ADMIN_SESSION_SECRET` melindungi sesi admin. Menggantinya membuat sesi lama tidak berlaku.
+   - `PLATFORM_ADMIN_TOTP_KEY` mengenkripsi rahasia autentikator. Gunakan nilai yang sama di CLI dan server, lalu simpan cadangan. Aplikasi autentikator memakai kunci khusus akun yang muncul saat `admin:create`.
+   - `PLATFORM_ADMIN_SESSION_TIMEOUT=900` berarti sesi berakhir setelah 15 menit tanpa aktivitas. Nilai yang diterima 60–900 detik.
+
+   Simpan kedua kunci terpisah dari kunci POS. Jangan masukkan kata sandi admin ke konfigurasi atau gunakan awalan `VITE_` untuk rahasia.
 4. Lengkapi konfigurasi server dari `.env.example`. Ganti domain dan kedua nilai contoh sebelum mengaktifkan panel.
 
    ```dotenv
@@ -257,7 +263,7 @@ Jika sebelumnya memakai `POS_PLATFORM_ADMIN_IDS`, hapus variabel lama dari konfi
 
    Gunakan satu origin untuk halaman dan API admin, termasuk port bila diperlukan. Panel memakai `/api/platform` pada host halaman. Untuk `npm run dev:all`, gunakan origin Vite yang benar, misalnya `http://127.0.0.1:5173`. HTTP hanya didukung di loopback dalam mode development. Produksi memerlukan HTTPS.
 
-5. Di terminal baru, atur kembali `POS_MIGRATION_DATABASE_URL` untuk CLI dan pastikan `PLATFORM_ADMIN_TOTP_KEY` tersedia. Jalankan `npm run admin:create` di terminal interaktif mesin administrasi. Masukkan username 3–64 karakter dan kata sandi unik 15–256 karakter. Masukkan kunci rahasia yang ditampilkan ke aplikasi autentikator sebagai TOTP SHA-1, 6 digit, interval 30 detik. Konfirmasikan kode pada terminal. Hindari perekaman terminal dan hapus riwayat layar yang berisi kunci.
+5. Di terminal baru, atur kembali `POS_MIGRATION_DATABASE_URL` untuk CLI dan pastikan `PLATFORM_ADMIN_TOTP_KEY` tersedia. Jalankan `npm run admin:create` di terminal interaktif mesin administrasi. Masukkan username 3–64 karakter dan kata sandi unik 8–256 karakter. Masukkan kunci rahasia yang ditampilkan ke aplikasi autentikator sebagai TOTP SHA-1, 6 digit, interval 30 detik. Konfirmasikan kode pada terminal. Hindari perekaman terminal dan hapus riwayat layar yang berisi kunci.
 6. Tutup terminal CLI. Mulai ulang server dengan konfigurasi baru, buka `/admin/login`, lalu gunakan **kode berikutnya**. Setiap kode hanya dapat dipakai sekali. Pastikan jam server dan ponsel tersinkronisasi. Uji bahwa akun POS biasa tidak dapat mengakses panel.
 
 ### Akses dan pemulihan
@@ -272,9 +278,17 @@ Jika sebelumnya memakai `POS_PLATFORM_ADMIN_IDS`, hapus variabel lama dari konfi
 
 ### Pengelolaan dan statistik
 
-Pendaftaran toko publik terbuka secara default. Menutup pendaftaran tidak menghentikan toko yang sudah ada atau penambahan cabang oleh pemilik. Tombol **Cabut sesi** pada daftar akun toko mencabut semua sesi online akun POS tersebut. Data lokal tidak dihapus.
+Pendaftaran toko publik terbuka secara default. Menutup pendaftaran tidak menghentikan toko yang sudah ada atau penambahan cabang oleh pemilik.
+Di **Pemilik toko**, cari pemilik aktif berdasarkan nama, nama cabang atau kode toko. Jumlah karyawan menghitung akun aktif selain Pemilik satu kali meski punya akses ke beberapa cabang. Buka **Detail** untuk melihat identitas login, waktu pendaftaran, login terakhir yang masih tercatat, status autentikator POS, dan daftar cabang beserta jumlah karyawan di setiap toko.
 
-Grafik mengikuti kalender Asia/Jakarta. Event sync dihitung dari waktu penerimaan server. Toko sinkron menghitung toko unik yang mengirim perubahan. Akun login menghitung akun toko unik yang memulai sesi pada hari tersebut selama riwayat sesi masih tersimpan. Sesi berlaku dapat mencakup perangkat yang sedang tidak terhubung.
+- **Cabut sesi** mengakhiri sesi online pemilik di semua perangkat. Data lokal dan sesi karyawan tetap tersimpan.
+- **Ubah kata sandi** memerlukan migrasi 016. Masukkan kata sandi POS baru (10–256 karakter) dua kali dan kode autentikator Super Admin yang belum digunakan. Saat disimpan, sesi online pemilik dicabut dan tindakan dicatat di riwayat. Pengaturan autentikator POS pemilik tetap berlaku.
+
+Di **Detail**, tab **Akun & tim** merinci jumlah Admin, Manajer, dan Kasir aktif. Tab **Cabang** menampilkan perubahan terakhir yang diterima server dari tiap toko selama riwayat sinkronisasi masih tersedia. Waktu ini tidak menunjukkan apakah perangkat sedang online.
+
+Grafik dimuat terpisah dari ringkasan dan daftar pemilik. Server menyimpan total hari ini selama 20 detik dan total hari sebelumnya selama 5 menit. **Segarkan** meminta hitungan baru untuk hari ini. Beralih metrik memakai data yang sudah dimuat.
+
+Grafik mengikuti kalender Asia/Jakarta. **Pemilik baru** menghitung akun Pemilik yang dibuat selama periode terpilih, termasuk yang kini nonaktif. Perubahan dihitung dari waktu penerimaan server. Toko sinkron menghitung toko unik yang mengirim perubahan. Akun login menghitung akun toko unik yang memulai sesi pada hari tersebut selama riwayat sesi masih tersimpan. Sesi berlaku dapat mencakup perangkat yang sedang tidak terhubung.
 
 Panduan terkait mencakup [penyimpanan kata sandi OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [pengelolaan sesi OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), serta [standar TOTP RFC 6238](https://www.rfc-editor.org/rfc/rfc6238).
 
@@ -351,7 +365,7 @@ Output build:
 | `database_unavailable` | Periksa URL runtime, karakter khusus di kata sandi, akses jaringan, dan lokasi CA pada mesin yang menjalankan perintah. |
 | `schema_migrations_unavailable` atau `sync_schema_incomplete` | Pastikan kedua URL mengarah ke proyek dan database yang sama. Jalankan migrasi sebagai pemilik objek, lalu ulangi `db:status` sebagai runtime. |
 | Login POS gagal meski API hidup | Periksa panjang `POS_SESSION_SECRET`, mode server, dan HTTPS untuk produksi. |
-| Panel admin tidak tersedia | Periksa migrasi 014 dan 015, `PLATFORM_ADMIN_ENABLED`, kedua kunci, serta origin yang harus sama persis dengan URL browser termasuk port. `localhost` dan `127.0.0.1` berbeda. |
+| Panel admin tidak tersedia | Periksa migrasi 014–016, `PLATFORM_ADMIN_ENABLED`, kedua kunci, serta origin yang harus sama persis dengan URL browser termasuk port. `localhost` dan `127.0.0.1` berbeda. |
 | APK memakai API lama | Atur URL di terminal sebelum `npm run cap:sync`, bangun ulang APK dan pasang kembali. |
 
 ## Fitur

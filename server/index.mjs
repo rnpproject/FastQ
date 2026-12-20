@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeIdentity } from './auth-identity.mjs';
 import { createAuthSecurity } from './auth-security.mjs';
-import { checkDatabaseReadiness, REQUIRED_SCHEMA_VERSION } from './database-policy.mjs';
+import { checkServerReadiness } from './database-policy.mjs';
 import { createAdminRouter } from './platform-auth.mjs';
 import { createPlatformHandler, checkRegistration } from './platform-handler.mjs';
 import { createDashboardHandler } from './dashboard-handler.mjs';
@@ -73,6 +73,7 @@ const {
 });
 let pool;
 let schemaReady = false;
+let platformReady = false;
 let schemaCheckAt = 0;
 let schemaCheckPromise = null;
 const loginFailures = new Map();
@@ -132,10 +133,11 @@ if (process.env.DATABASE_URL) {
     console.error('Pool database error (koneksi putus?)', error?.message || error),
   );
   try {
-    const readiness = await checkDatabaseReadiness(pool, REQUIRED_SCHEMA_VERSION);
+    const readiness = await checkServerReadiness(pool);
+    platformReady = readiness.platform;
     schemaReady = readiness.ready;
     schemaCheckAt = Date.now();
-    if (!schemaReady) throw new Error(readiness.reason);
+    if (!schemaReady) throw new Error('Database belum siap');
   } catch {
     schemaCheckAt = Date.now();
     console.error(
@@ -151,7 +153,10 @@ async function refreshSchemaReady() {
   schemaCheckAt = Date.now();
   schemaCheckPromise = (async () => {
     try {
-      schemaReady = (await checkDatabaseReadiness(pool, REQUIRED_SCHEMA_VERSION)).ready;
+      const readiness = await checkServerReadiness(pool);
+      schemaReady = readiness.ready;
+      platformReady = readiness.platform;
+      schemaCheckAt = Date.now();
       return schemaReady;
     } catch {
       schemaReady = false;
@@ -1133,10 +1138,19 @@ async function printLan(req, res) {
 }
 
 const platform = createAdminRouter({
+  isPlatformReady: () => platformReady,
+  pbkdf2,
+  isUuid,
   pool,
   json,
   readJson,
-  platform: createPlatformHandler({ pool, json, readJson, isUuid }),
+  platform: createPlatformHandler({
+    pool,
+    json,
+    readJson,
+    isUuid,
+    isPlatformReady: () => platformReady,
+  }),
 });
 const ownerDashboard = createDashboardHandler({ pool, activeSession, json });
 const accessibleOutlets = createAccessibleOutletsHandler({ pool, activeSession, json });
@@ -1177,6 +1191,7 @@ const syncEvents = createSyncHandler({
 
 createServer(async (req, res) => {
   try {
+    const started = performance.now();
     const url = new URL(req.url || '/', 'http://localhost');
     if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
       const cors = corsHeaders(req);
@@ -1192,6 +1207,8 @@ createServer(async (req, res) => {
         error:
           'Role runtime, koneksi, atau skema database belum memenuhi syarat. Periksa konfigurasi dan migrasi sebelum mengaktifkan API.',
       });
+    if (url.pathname === '/api/sync')
+      res.setHeader('Server-Timing', 'readiness;dur=' + (performance.now() - started).toFixed(1));
     if (url.pathname === '/api/auth/login' && req.method === 'POST')
       return await ownerLogin(req, res);
     if (url.pathname === '/api/auth/logout' && req.method === 'POST') return logout(req, res);
@@ -1241,8 +1258,10 @@ createServer(async (req, res) => {
       );
       return json(res, 200, { users: result.rows });
     }
-    if (url.pathname === '/api/platform' || url.pathname.startsWith('/api/platform/'))
+    if (url.pathname === '/api/platform' || url.pathname.startsWith('/api/platform/')) {
+      res.setHeader('Server-Timing', 'readiness;dur=' + (performance.now() - started).toFixed(1));
       return await platform(req, res, url);
+    }
     if (url.pathname === '/api/dashboard' && req.method === 'GET')
       return await ownerDashboard(req, res, url);
     if (url.pathname === '/api/sales' && req.method === 'GET')
